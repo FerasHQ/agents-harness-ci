@@ -232,7 +232,7 @@ it found it. It serves goals 2, 9, 10 and 12.
 - **I3.** The install marks only the kit's own clone at `~/.harness/kit`, where the update notice
   reads it: a folder of its own, with no link on the way to it from the home; a full git clone whose
   git folder lies inside it, no part of it reached through a link; its history holding the kit's
-  first commit; with an `origin` and its `main`, keeping its objects itself. Any other folder is
+  first commit, or its public copy's (Q14); with an `origin` and its `main`, keeping its objects itself. Any other folder is
   refused by its reason before anything is written: a development clone elsewhere, a link to one, a
   worktree of one, a copy without git, a shallow clone, a partial clone, a clone borrowing another
   repository's objects, a clone of another repository, a clone of a working clone on this machine

@@ -1822,8 +1822,10 @@ test("I17: the uninstall shows first what it removes; it removes the cache only 
     writeFileSync(path.join(c, 'README.md'), 'a change\n');
     writeFileSync(path.join(c, '.git', 'index'), 'not an index');
   }, /git cannot read all of it/);
-  kept((c) => git(c, 'tag', 'his-light-tag', 'HEAD~3'), /tags of its own: his-light-tag/);
-  kept((c) => git(c, 'tag', '-a', 'his-annotated', '-m', 'my release notes', 'HEAD~5'), /tags of its own: his-annotated/);
+  // On the first commit of its history, which any clone has, the public copy's few too (Q14).
+  const firstOf = (c) => execFileSync('git', ['-C', c, 'rev-list', '--max-parents=0', 'HEAD'], { encoding: 'utf8' }).trim().split('\n')[0];
+  kept((c) => git(c, 'tag', 'his-light-tag', firstOf(c)), /tags of its own: his-light-tag/);
+  kept((c) => git(c, 'tag', '-a', 'his-annotated', '-m', 'my release notes', firstOf(c)), /tags of its own: his-annotated/);
   kept((c) => {
     writeFileSync(path.join(c, 'README.md'), 'stashed\n');
     git(c, 'stash', 'push', '-q');

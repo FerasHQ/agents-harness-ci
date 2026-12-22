@@ -60,8 +60,21 @@ const SKILL_MARK = `<!-- ${MARK_TEXT} -->`;
 const POLICY_FILE = 'agents/openai.yaml';
 export const policyText = (name) => `# ${MARK_TEXT}\n# Codex runs this skill only when it is called by name ($${name}), never of its own accord.\npolicy:\n  allow_implicit_invocation: false\n`;
 
-/** The kit's first commit: a clone whose history holds it is the kit, or a fork of it (I3). */
-export const KIT_FIRST_COMMIT = '597f55f78c37fc17dd25db8111db29169ad13290';
+/**
+ * The kit's first commit, and its public copy's (Q14: the copy holds the kit's files and none of its
+ * history, on a root of its own): a clone whose history holds either is the kit, or a fork of it (I3).
+ */
+export const KIT_FIRST_COMMIT = ['597f55f78c37fc17dd25db8111db29169ad13290', '4d96f57cad89325b0722497d1036d4716267843a'];
+/** Does this history hold one of the kit's first commits (`first`, one or a list)? git's own words where it held none. */
+function holdsKit(folder, ref, first) {
+  let err = '';
+  for (const commit of [first].flat()) {
+    const r = git(folder, ['merge-base', '--is-ancestor', commit, ref]);
+    if (r.status === 0) return { ok: true };
+    err = r.err ?? err;
+  }
+  return { ok: false, err };
+}
 /** The oldest git the kit runs on: older git ignores the configured hooks its gates rely on (I2). */
 export const NEED_GIT = [2, 54];
 /** Which kit a cache follows: `main`, every pushed change (the default), or `release`, the latest release. */
@@ -616,7 +629,7 @@ function cacheProblem(kitRoot, home, firstCommit, env = process.env) {
     return `${posix(kitRoot)} is cloned from ${posix(working)}, a working clone on this machine: what is committed there and not pushed would reach your projects through it. Remove it, then make the clone from the kit's repository on GitHub: ${cloneLine('', home)}`;
   if (git(kitRoot, ['rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main']).status !== 0)
     return `${posix(kitRoot)} has no origin/main: remove it, then make the clone with: ${cloneLine(origin, home)}`;
-  if (git(kitRoot, ['merge-base', '--is-ancestor', firstCommit, 'HEAD']).status !== 0)
+  if (!holdsKit(kitRoot, 'HEAD', firstCommit).ok)
     return `${posix(kitRoot)} is a clone of another repository (${origin}): its history does not hold the kit's first commit. Remove it, then make the clone with: ${cloneLine('', home)}`;
   if (readMove(kitRoot)) return `a refresh of the kit's cache stopped half way (${posix(moveNote(kitRoot))}): run node "${posix(kitRoot)}/mechanism/bin/harness.mjs" refresh, which puts it right first, then install again`;
   return workProblem(kitRoot, home);
@@ -1469,7 +1482,7 @@ export function refresh(kitRoot, { env = process.env, wait = 60000, home = os.ho
     // What it moves to is the kit's history still: an address moved, or taken by someone else, is
     // refused before anything moves or runs, the origin's main as it was (I3).
     const target = git(kitRoot, ['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).out;
-    if (!target || git(kitRoot, ['merge-base', '--is-ancestor', firstCommit, target]).status !== 0) {
+    if (!target || !holdsKit(kitRoot, target, firstCommit).ok) {
       if (before) git(kitRoot, ['update-ref', '-m', 'harness refresh: put back', 'refs/remotes/origin/main', before]);
       const tagsNow = tagsOf(kitRoot, 'refs/remotes/origin/tags') ?? {};
       for (const name of new Set([...Object.keys(tagsNow), ...Object.keys(tagsBefore)])) {
@@ -1646,9 +1659,9 @@ function cacheVerdict(folder, home, firstCommit, record, { aside = false } = {})
   const own = cloneOfItsOwn(folder);
   if (!own.ok) return { remove: false, why: own.why === 'copy' ? 'it is not a git clone' : own.why === 'owner' ? "git refuses it as another account's" : `it is a worktree, or its git folder lies elsewhere (${posix(own.at ?? '')})` };
   if (!isCache(folder)) return { remove: false, why: "it is not marked as the machine's kit cache: the install did not make it the cache" };
-  const history = git(folder, ['merge-base', '--is-ancestor', firstCommit, 'HEAD']);
+  const history = holdsKit(folder, 'HEAD', firstCommit);
   // git's own words, when it said any: an answer it could not give is named as such (I17).
-  if (history.status !== 0) return { remove: false, why: `its history does not hold the kit's first commit: it is not the kit's${history.err ? ` (git: ${firstLine(history.err)})` : ''}` };
+  if (!history.ok) return { remove: false, why: `its history does not hold the kit's first commit: it is not the kit's${history.err ? ` (git: ${firstLine(history.err)})` : ''}` };
   if (readMove(folder)) return { remove: false, why: `a refresh stopped half way in it: refresh again, which puts it right first (node "${posix(folder)}/mechanism/bin/harness.mjs" refresh), then uninstall` };
   const work = [];
   const fail = [];

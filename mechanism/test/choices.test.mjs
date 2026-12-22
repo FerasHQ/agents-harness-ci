@@ -491,7 +491,8 @@ test('P5: a lead that shows no button asks for his number; typed by him in that 
   assert.equal(v(root, 'gh release create v1', codex), 'allow');
   assert.equal(v(root, 'gh release create v1', codex), 'deny');
   // Nor does the yes to one edit let another by.
-  const outside = tmp('choices-elsewhere-').replaceAll('\\', '/');
+  // Outside the folder and outside every temp folder (Linux counts all of /tmp as one): the guard only judges it, nothing is written.
+  const outside = path.join(KIT, '.choices-elsewhere').replaceAll('\\', '/');
   choose(root, 'him', 'button', 'outside');
   const patch = (name) => {
     const r = spawnSync(process.execPath, ['.harness/guard.mjs', '--agent', 'codex'], { cwd: root, encoding: 'utf8', input: JSON.stringify({ cwd: root, session_id: 's1', permission_mode: 'default', tool_name: 'apply_patch', tool_input: { patch: `*** Begin Patch\n*** Add File: ${outside}/${name}\n+x\n*** End Patch` } }), env: { ...process.env, TEMP: root, TMP: root, TMPDIR: root } });
