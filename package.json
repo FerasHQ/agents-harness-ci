@@ -1,0 +1,21 @@
+{
+  "name": "agents-harness",
+  "private": true,
+  "type": "module",
+  "description": "The developer's reusable way of working with coding agents: rules and the mechanism that installs them into a project.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prepare": "node .github/main-gate.mjs install",
+    "ci": "node .github/main-gate.mjs state",
+    "test": "node --test \"mechanism/test/*.test.mjs\"",
+    "proof:setup": "node mechanism/proof/setup-proof.mjs",
+    "proof:config-order": "node mechanism/proof/config-order-proof.mjs",
+    "proof:entry-skills": "node mechanism/proof/entry-skills-proof.mjs",
+    "proof:choices": "node mechanism/proof/choices-proof.mjs"
+  },
+  "devDependencies": {
+    "eslint": "10.13.0"
+  }
+}

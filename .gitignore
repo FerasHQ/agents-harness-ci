@@ -1,0 +1,11 @@
+# Private context: the developer's notes, briefs, reports and handover.
+# Never committed (AGENTS.md, "Private context").
+.context/
+
+# Agent files local to one machine
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# The kit's test-only dependencies (package-lock.json is committed)
+node_modules/

@@ -1,0 +1,38 @@
+# The kit's tests on Windows: started by hand on a change's trial branch once Linux (test.yml) passed,
+# on each pull request that changes the kit's code, and once a week. Not again when `main` moves: it
+# moves only to a commit every workflow here passed on (main-gate.mjs). The suite is slow here: 34
+# minutes on 2026-12-12, where Linux takes 6.
+name: test-windows
+
+on:
+  pull_request:
+    paths: ['mechanism/**', '.claude/**/*.mjs', '.agents/**/*.mjs', 'package.json', 'package-lock.json', 'README.md', '.github/workflows/test-windows.yml']
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: windows-2025, Node 24
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history: the install's tests know the kit by its first commit.
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --version && git --version
+      - run: npm ci --ignore-scripts
+      - run: npm test

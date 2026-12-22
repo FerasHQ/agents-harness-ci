@@ -1,0 +1,43 @@
+# The end-to-end proof of the packs' setup (mechanism/proof/setup-proof.mjs): a scratch pnpm
+# monorepo prepared by the kit, its tools installed from the registry, its gate and hooks each
+# proven by a planted fault; then the order of config files the kit holds, asked of the tools
+# themselves (mechanism/proof/config-order-proof.mjs). Both need the network. Started by hand on a
+# change's trial branch, and once a week (the registry moves); not again when `main` moves, which it
+# does only to a commit every workflow here passed on (main-gate.mjs). Each result is recorded in
+# mechanism/proofs.md.
+name: proof-setup
+
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: proof-setup-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+        with:
+          version: 12.16.1
+          runtime: node@24
+      - run: node --version && pnpm --version && git --version
+      - run: npm ci --ignore-scripts
+      - run: npm run proof:setup
+      - run: npm run proof:config-order
+        if: ${{ !cancelled() }}

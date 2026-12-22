@@ -1,0 +1,46 @@
+{
+  "about": "How each rule of the kit is held. A rule file takes the kind its folder or name gives it; a rule a tool holds in full names the tool (a rule it only helps with stays as it is, and says so). The kit's tests keep this map in step with the rule files. Kinds: conduct (how agents work; held by the agents and measured by the corrections they draw), review (a property of the project, reviewed against its code by the review procedure), guide (a decision guide; the choice made is recorded in the project), kit (read by the kit's procedures, never composed).",
+  "kinds": {
+    "rules/core.md": "conduct",
+    "rules/working-with-the-developer.md": "conduct",
+    "rules/agents.md": "conduct",
+    "rules/languages/": "conduct",
+    "rules/non-code/machine-ops": "conduct",
+    "rules/non-code/teaching": "review",
+    "rules/engineering": "review",
+    "rules/stacks/*/decision-guides.md": "guide",
+    "rules/stacks/": "review",
+    "rules/packs.md": "kit",
+    "rules/settings.md": "kit",
+    "rules/models.md": "conduct"
+  },
+  "tools": {
+    "rules/stacks/vite-ts/client.md": {
+      "`import.meta.env` is read only in `src/config/env.ts`": "lint: the kit's env-access rule, from the pack's setup",
+      "Typed lint:": "lint: the strict type-checked set and `switch-exhaustiveness-check`, from the pack's setup"
+    },
+    "rules/stacks/node-server/server.md": {
+      "Typed lint:": "lint: the strict type-checked set and `no-console`, from the pack's setup",
+      "The env is read and checked in one module at boot": "lint: the kit's env-access rule, from the pack's setup"
+    },
+    "rules/stacks/pnpm-monorepo/monorepo.md": {
+      "One root `check`": "check: the setup's `check-script` wire; the pre-push hook runs it",
+      "The kit's hooks": "check: the setup's `hooks` and `prepare-script` wires; the guard refuses skipping or moving them",
+      "Promotion between the Branches setting's lines is a fast-forward push": "hook: the pre-push promotion guard; the guard holds the lead's pushes"
+    }
+  },
+  "helps": {
+    "rules/core.md": {
+      "Outward and irreversible acts only on his word,": "the guard holds each outward act it knows at the project's level for it (his word, his button, or refused) and refuses the irreversible ones; that his button comes last in the round, review",
+      "Defaults are his to change:": "`.harness/choices.mjs` makes the change, the guard asking his yes for what widens; that the agent changes them rather than send him to the kit, review",
+      "Strict, whatever was permitted:": "no level touches a check or a gate; that a permission is never read as leave to do worse work, review",
+      "Secrets stay secret:": "the project's check refuses a tracked env file other than the template",
+      "The agents' tools are chosen for what the project needs:": "the project's check refuses an agent tool with no row in docs/agents/tools.md, and an MCP server a launcher starts without an exact version"
+    },
+    "rules/engineering.md": {
+      "Zero warnings, no escape hatches;": "the setup's lint runs with `--max-warnings 0`",
+      "Log through the project's logger": "the setup's lint refuses `console` where a pack switches `no-console` on",
+      "A rule worth having becomes a check": "this map counts the rules a tool holds"
+    }
+  }
+}

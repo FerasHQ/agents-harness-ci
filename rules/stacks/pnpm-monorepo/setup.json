@@ -1,0 +1,13 @@
+{
+  "checked": "2026-11-13",
+  "packageManager": "pnpm@12.16.1",
+  "devDependencies": {
+    "prettier": "3.9.10",
+    "lint-staged": "17.6.0"
+  },
+  "staged": {
+    "*.{json,jsonc,yaml,yml,css,html}": ["prettier --write --ignore-unknown"]
+  },
+  "ignores": ["**/dist/", "**/coverage/"],
+  "gitignore": ["Node"]
+}

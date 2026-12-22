@@ -1,0 +1,38 @@
+{
+  "checked": "2026-11-13",
+  "devDependencies": {
+    "eslint": "10.13.0",
+    "@eslint/js": "10.0.1",
+    "typescript-eslint": "8.72.1",
+    "typescript": "6.0.3",
+    "prettier": "3.9.10",
+    "lint-staged": "17.6.0"
+  },
+  "packageDevDependencies": {
+    "typescript": "6.0.3",
+    "@types/node": "24.19.2"
+  },
+  "packageScripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "lint": {
+    "files": ["src/**/*.ts"],
+    "typed": true,
+    "rules": {
+      "no-console": "error"
+    },
+    "envAccess": {
+      "names": ["process.env"],
+      "module": "src/config/env.ts"
+    }
+  },
+  "staged": {
+    "*.{js,mjs,cjs,jsx,ts,mts,cts,tsx}": ["eslint --max-warnings 0 --no-warn-ignored --fix", "prettier --write --ignore-unknown"]
+  },
+  "dev": {
+    "app": "server",
+    "script": "dev"
+  },
+  "ignores": ["dist/", "coverage/"],
+  "gitignore": ["Node"]
+}
