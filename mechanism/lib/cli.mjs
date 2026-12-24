@@ -20,6 +20,7 @@ import { setup } from './setup.mjs';
 import { CHANNEL_WORDS, install, installPlan, isCache, preflight, refresh, rewriteSkills, uninstallCommand, unmarkedReason } from './install.mjs';
 import { packChoices } from './scaffold.mjs';
 import { answer, ANSWERS_FILE, projectRoot, readJsonFile } from './answers.mjs';
+import { withoutRetired } from './settings.mjs';
 import { entriesUnder, isTracked, linkRefusals } from './bounds.mjs';
 import { apply, formatPlan, plan } from './plan.mjs';
 import { hookState, waivesHooks } from '../project/hooks.mjs';
@@ -189,10 +190,16 @@ function trackedJson(project, rel) {
   return readJsonFile(file, rel);
 }
 
-/** The answers of a project for the commands that only read them: its answers file, else its lock, each as git tracks it. */
+/**
+ * The answers of a project for the commands that only read them: its answers file, else its lock, each as git
+ * tracks it; a setting this kit dropped is read past (the next plan takes it out, and says why).
+ */
 function projectAnswers(project, file) {
   if (file) return answersOption(project, file);
-  return trackedJson(project, ANSWERS_FILE) ?? trackedJson(project, LOCK_FILE)?.inputs ?? null;
+  const held = trackedJson(project, ANSWERS_FILE) ?? trackedJson(project, LOCK_FILE)?.inputs ?? null;
+  if (held === null || typeof held !== 'object' || Array.isArray(held)) return held;
+  const { settings, dropped } = withoutRetired(held.settings);
+  return dropped.length ? { ...held, settings } : held;
 }
 
 const bullets = (items) => items.map((i) => `- ${i}`).join('\n');
@@ -362,6 +369,7 @@ async function run({ command, args, options }) {
       else if (/^settings\.(grants|buttons|refused)$/.test(key))
         console.log(`${change} Where the project guard judged this command, it holds from its next call; set any other way, it can only narrow what holds. What holds now: node .harness/choices.mjs, in the project.`);
       else console.log(`${change} Nothing else changed: plan shows what the project's files take from it.`);
+      for (const why of r.dropped ?? []) console.log(`${ANSWERS_FILE}: ${why}; the setting left the answers with this change.`);
     }
   } else if (command === 'setup') {
     const unproven = options['--with-unproven'] === true;

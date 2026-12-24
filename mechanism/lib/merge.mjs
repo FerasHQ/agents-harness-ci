@@ -152,7 +152,7 @@ const same = (a, b) => canonical(a) === canonical(b);
 /**
  * Who an array item is, so the kit's entries are found again after either side changed them: an
  * agent's hook entry, or one of its commands, is the kit's when it runs a script of `.harness/`
- * (the guard, the update notice, the discussion-mode trial); any other item is its value.
+ * (the guard, the update notice, his choices); any other item is its value.
  */
 export function itemKey(item) {
   if (isObject(item)) {

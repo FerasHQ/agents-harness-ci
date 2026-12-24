@@ -36,7 +36,7 @@ import { checklist, hasCoverage, leadsOf, REVIEW_FILE, rules as kitRules } from 
 import { enforceFiles, mergeSetups, readSetup } from './enforce.mjs';
 import { cameWithTags, gitEnv, latestRelease } from './install.mjs';
 import { copyLeftOut } from './paths.mjs';
-import { levelsInWords, renderSettings, resolveSettings } from './settings.mjs';
+import { levelsInWords, renderSettings, resolveSettings, withoutRetired } from './settings.mjs';
 import { ownable } from '../project/guard.mjs';
 
 export const LOCK_FILE = '.harness/lock.json';
@@ -223,7 +223,7 @@ export function resolveInputs(inputs, packs, locals = {}) {
   const software = inputs.software ?? stack.length > 0;
   if (typeof software !== 'boolean') throw new Error('Input "software" must be true or false.');
   return {
-    settings: resolveSettings(inputs.settings ?? {}),
+    settings: resolveSettings(withoutRetired(inputs.settings ?? {}).settings),
     software,
     code: inputs.code ?? null,
     nonCode,
@@ -605,11 +605,10 @@ export function buildOutputs(kitRoot, rawInputs, { withUnproven = false, project
   Object.assign(files, kitSkillFiles(kitRoot));
   if (hasCoverage(kitRoot)) files[REVIEW_FILE] = checklist([...kitRules(kitRoot), ...ownRules], where, { held });
   const setup = mergeSetups(stackSetups(inputs, packs, locals));
-  Object.assign(files, enforceFiles(kitRoot, setup, { discussionMode: inputs.settings.discussionMode }));
+  Object.assign(files, enforceFiles(kitRoot, setup));
   const branches = inputs.settings.branches;
   const { agents, grants, buttons, refused } = inputs.settings;
   const lines = { working: branches?.working ?? null, release: branches?.release ?? [], lead: agentId(agents.lead), grants, buttons, refused, packs: inputs.packs.map((p) => p.id) };
-  if (inputs.settings.discussionMode) lines.discussionMode = true;
   files[GUARD_LINES] = JSON.stringify(lines, null, 2) + '\n';
   const grantNotes = [];
   if (projectRoot && ['grants', 'buttons', 'refused'].every((key) => rawInputs.settings?.[key] === undefined) && grantless(projectRoot)) {

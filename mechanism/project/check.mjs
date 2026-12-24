@@ -363,7 +363,7 @@ export function checkProject(root) {
     for (const p of git(root, ['ls-files', '-z']).out.split('\0').filter(Boolean)) {
       const name = p.split('/').pop();
       if (/^(\.env(\..+)?|.+\.env)$/.test(name) && !/\.(example|sample|template)$/.test(name) && p !== template && name !== template)
-        problems.push(`${p} is an env file tracked by git: only the template is committed. Move each value to its home (development's to the config module's defaults, a deploy's to its host, a secret to its secret store, a local override to .env.local), then remove the file from git.`);
+        problems.push(`${p} is an env file tracked by git: only the template is committed. Move each value to its home (development's to the config module's defaults, a deploy's to its host, a secret to its secret store, a local override to .env.local), then remove the file from git (git rm --cached). Its values are his: an agent moves them only where he lifted the guard's refusal for that file (node .harness/choices.mjs word env-files --on <file>), else he does.`);
     }
     // No file the system or an editor wrote by itself is tracked (git's own matcher reads the list).
     const list = path.join(os.tmpdir(), `harness-system-files-${process.pid}.txt`);

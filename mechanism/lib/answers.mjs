@@ -21,6 +21,7 @@ import { CONFLICT_MARKERS, decode, encode, git, jsonText, NEW_FILE } from './mer
 import { pathProblem } from './paths.mjs';
 import { stackRecordProblem } from './scaffold.mjs';
 import { asList, recordLevels } from '../project/guard.mjs';
+import { RETIRED, withoutRetired } from './settings.mjs';
 
 export const ANSWERS_FILE = '.harness/answers.json';
 /** The kit's record of its own text as it last wrote it into the project: the base of every merge. */
@@ -269,7 +270,13 @@ export function answer(kitRoot, start, key, valueText) {
   const before = answerAt(current, key);
   if (valueText === undefined) return { root, key, value: before };
   const value = parseValue(valueText);
-  const changed = withAnswer(current, key, value);
+  const retired = /^settings\.([^.]+)/.exec(key)?.[1];
+  if (retired && Object.hasOwn(RETIRED, retired)) throw new Error(`${key}: ${RETIRED[retired]}; nothing was written.`);
+  // A setting this kit dropped leaves the answers with this change, and is said.
+  const { settings, dropped } = withoutRetired(current?.settings);
+  const changed = withAnswer(dropped.length ? { ...current, settings } : current, key, value);
+  const set = Object.keys(RETIRED).filter((k) => Object.hasOwn(changed?.settings ?? {}, k));
+  if (set.length) throw new Error(`${key}: ${set.map((k) => `${k}: ${RETIRED[k]}`).join('; ')}; nothing was written.`);
   // What the check reads of the project, its own packs entry by entry and the stack record, never
   // through a link, as the plan reads them (C30): refused by name, nothing behind it read.
   const stack = typeof changed?.stack === 'string' && !pathProblem(changed.stack) ? [changed.stack] : [];
@@ -293,5 +300,5 @@ export function answer(kitRoot, start, key, valueText) {
   // The change named as the guard names it in his button's mark: the record widens only where it was shown.
   const list = (k) => JSON.stringify([...(asList(next?.settings?.[k]) ?? [])].sort());
   const recorded = level ? recordLevels(root, next?.settings ?? {}, level[1] ? [level[1]] : undefined, level[1] ? `levels@${level[1]}=${list(level[1])}` : 'levels@settings') : null;
-  return { root, key, before, after: value, recorded };
+  return { root, key, before, after: value, recorded, dropped };
 }

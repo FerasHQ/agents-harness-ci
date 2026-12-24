@@ -34,6 +34,8 @@ import { ownable, recordLevels } from '../project/guard.mjs';
 import { profileFor } from './profile.mjs';
 import { hasCommit, isAncestor, kitGit, materialize, rendererAt } from './versions.mjs';
 import { REVIEW_FILE } from './coverage.mjs';
+import { withoutRetired } from './settings.mjs';
+import { agentId } from './agents.mjs';
 
 /** Codex reads a chain of `AGENTS.md` files up to this many bytes and cuts the rest off silently. */
 export const SIZE_LIMIT = LIMIT;
@@ -159,9 +161,12 @@ export async function plan(kitRoot, start, { answers: given = null, allowDirty =
   if (records.untracked.length || records.ignored.length) return blocked(root, journalFile, openRefusals(records));
   const versionNotes = checkVersion(kitRoot, kit, lock);
   const inFile = readAnswers(root);
-  const answers = given ?? inFile ?? lock?.inputs ?? null;
-  if (answers === null)
+  const stated = given ?? inFile ?? lock?.inputs ?? null;
+  if (stated === null)
     throw new Error(`This project has no answers yet: a first composition takes them from a file (plan <project> --answers <file.json>); ${ANSWERS_FILE} holds them after it.`);
+  // A setting an earlier kit knew and this one dropped leaves the answers, and the plan says why.
+  const retired = retiredOut(stated);
+  const answers = retired.answers;
   if (typeof answers.stack === 'string' && !pathProblem(answers.stack)) {
     const stack = linkRefusals(root, [answers.stack]);
     if (stack.length) return blocked(root, journalFile, stack);
@@ -201,7 +206,7 @@ export async function plan(kitRoot, start, { answers: given = null, allowDirty =
   const open = openRefusals(statusOf(root, writtenPaths(next, record.base, lock), icase));
   if (open.length) return blocked(root, journalFile, open);
   const ctx = context(root, lock, record.base, next, kit);
-  ctx.notes.push(...(journal.aside ? [journal.aside] : []), ...versionNotes, ...record.notes, ...(next.notes ?? []));
+  ctx.notes.push(...(journal.aside ? [journal.aside] : []), ...versionNotes, ...retired.notes, ...record.notes, ...(next.notes ?? []));
 
   // The .gitignore as the plan writes it judges the copies of the project's own skills (C22, C40).
   planSections(ctx);
@@ -211,7 +216,7 @@ export async function plan(kitRoot, start, { answers: given = null, allowDirty =
   planSettings(ctx);
   planSeeds(ctx);
   noteUnsourcedSkills(ctx);
-  planAnswers(ctx, answers, given, inFile);
+  planAnswers(ctx, answers, given, inFile, retired.notes.length > 0);
   planRecord(ctx);
   planLock(ctx, { kit, answers, next, withUnproven, dirty: kit.dirty });
   if (ctx.missing.size)
@@ -816,14 +821,33 @@ function noteUnsourcedSkills(ctx) {
   }
 }
 
-/** The answers file: written from the answers given, or again from the lock's when it was deleted. */
-function planAnswers(ctx, answers, given, inFile) {
-  if (given === null && inFile !== null) return;
+/**
+ * The answers without the settings this kit dropped (`lib/settings.mjs`, RETIRED), and a note for each: the
+ * answers file is written again without them.
+ */
+function retiredOut(held) {
+  const { settings, dropped } = withoutRetired(held?.settings);
+  if (!dropped.length) return { answers: held, notes: [] };
+  const notes = dropped.map((why) => `${ANSWERS_FILE}: ${why}; the setting leaves the answers.`);
+  if (held.settings.discussionMode === true) {
+    // Codex hears his number only where it leads; there its hook moves up into the trial's place.
+    const codex = agentId(held.settings.agents?.lead ?? 'Claude Code') === 'codex';
+    notes.push(
+      `discussionMode was on: its hook entries in the agents' settings and .harness/mode.mjs leave the project with this apply, and a mode file left in the private context stops nothing.${codex ? " On Codex, the hook that hears his number moves up into the trial's place, so Codex asks him to trust it again (/hooks)." : ''}`,
+    );
+  }
+  return { answers: { ...held, settings }, notes };
+}
+
+/** The answers file: written from the answers given, or again from the lock's when it was deleted, or without a setting this kit dropped. */
+function planAnswers(ctx, answers, given, inFile, retired = false) {
+  if (given === null && inFile !== null && !retired) return;
   const cur = ctx.read(ANSWERS_FILE);
   const text = jsonText(answers, cur?.text ?? null);
   if (cur?.text === text) return;
   ctx.write(ANSWERS_FILE, encode(text, cur ?? NEW_FILE), cur);
-  if (given !== null) return;
+  // Written again without a dropped setting: its own note says so.
+  if (given !== null || inFile !== null) return;
   ctx.notes.push(
     ctx.lock?.harness === 1
       ? `${ANSWERS_FILE}: the answers move out of the lock (format 1) into a file of their own, the project's from now on (change one with answer . <key> <value>).`

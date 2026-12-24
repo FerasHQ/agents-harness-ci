@@ -79,8 +79,7 @@ with it, and only the kit writes them.
        "constraints": [],
        "agents": { "lead": "Claude Code", "workers": ["Codex"] },
        "digits": "latin",
-       "ports": {},
-       "discussionMode": false
+       "ports": {}
      },
      "packs": [],
      "profile": "default"
@@ -98,8 +97,7 @@ with it, and only the kit writes them.
    is set. Say that none of it is fixed: he changes it at any time by a word in the project, for good,
    for a round or for a case.
 
-   The ports are asked in phase 2, once the apps are known. Discussion mode stays off unless he
-   asks for its trial.
+   The ports are asked in phase 2, once the apps are known.
 
    The profile is not asked here: it was chosen once, at install. `"profile"` is `"own"` when his
    own profile is on this machine (`node "<kit>/mechanism/bin/harness.mjs" profile path` names it),

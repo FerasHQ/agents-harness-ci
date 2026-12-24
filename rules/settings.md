@@ -19,7 +19,6 @@
 | Agents | the lead and the workers | Claude Code leads, Codex works |
 | Digits | Latin digits in every locale, or each locale's own digits | Latin digits |
 | Dev server ports | each app's port (for example `client: 5173`) | none |
-| Discussion mode (trial) | on or off | off |
 
 ## How each setting reads
 
@@ -87,9 +86,6 @@
   from a port measured free on the machine. The dev server fails rather than move
   (`strictPort`), the preview configuration (`.claude/launch.json`) uses the same port, and tests
   take port 0.
-- **Discussion mode (trial).** When on, his discussion words stop file edits and the git acts
-  that change history until his go word; the guard holds it. Off until its trial passes
-  (`mechanism/proofs.md`).
 
 ## Rendered example
 

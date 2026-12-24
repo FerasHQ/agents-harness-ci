@@ -169,7 +169,7 @@ test("adopt: the kit's block joins the end of an existing rule book, the project
   assert.equal(readFileSync(path.join(root, '.claude', 'skills', 'playtest', 'SKILL.md'), 'utf8'), '---\nname: playtest\n---\n');
   // The project's committed env file fails its check until it leaves git; the template stays.
   assert.deepEqual(checkProject(root), [
-    "packages/server/.env.staging is an env file tracked by git: only the template is committed. Move each value to its home (development's to the config module's defaults, a deploy's to its host, a secret to its secret store, a local override to .env.local), then remove the file from git.",
+    "packages/server/.env.staging is an env file tracked by git: only the template is committed. Move each value to its home (development's to the config module's defaults, a deploy's to its host, a secret to its secret store, a local override to .env.local), then remove the file from git (git rm --cached). Its values are his: an agent moves them only where he lifted the guard's refusal for that file (node .harness/choices.mjs word env-files --on <file>), else he does.",
   ]);
   execFileSync('git', ['rm', '-q', '--cached', 'packages/server/.env.staging'], { cwd: root });
   assert.deepEqual(checkProject(root), []);

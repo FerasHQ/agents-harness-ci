@@ -24,17 +24,14 @@
   a number he types where the lead shows none. A refusal names its kind, which a choice may lift.
   One hosted project, the development one's, takes a level of its own (`hosted:<ref>`, 2026-12-13).
 
-## 2. The discussion-mode guard (trial)
+## 2. The discussion-mode guard (trial, removed)
 
-- Recognises his words for discussion ("read only", «لا تنفذ», "for discussion") on prompt
-  submission, and blocks edits and commands until he says go.
-- Both Claude Code and Codex expose the two events it needs (prompt submission, before a tool
-  runs).
-- Risk: it may miss a phrasing he uses, or block what he did not mean to block. Trial first;
-  enabled only once proven.
-- Built in M5a (`project/mode.mjs`, the setting `discussionMode`, off by default): drafts in
-  `.context/` stay open, as the rule on discussions asks; edits elsewhere and history changes wait
-  for his go word. Its live run on Codex is in `proofs.md`.
+- Built in M5a (`project/mode.mjs`, the setting `discussionMode`, off by default) and run live on
+  both agents (`proofs.md`): his discussion words stopped edits and history changes until his go
+  word.
+- Removed in phase 1, step 4 (2026-12-24): matching his words misheard them both ways. The rule on
+  discussions stays, held by the agents' conduct; an update takes the setting out of a project's
+  answers and says why (`lib/settings.mjs`, RETIRED).
 
 ## 3. The kit's own checks, in every prepared project
 

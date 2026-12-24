@@ -576,7 +576,7 @@ test("P6: the rule book copies no level and names the command that says them; ea
   assert.equal(claude.SessionStart[1].matcher, 'startup|resume|clear|compact');
   assert.equal(claude.UserPromptSubmit, undefined, 'his button is his yes there');
   assert.doesNotMatch(JSON.stringify(json(root, '.codex/hooks.json')), /choices/);
-  const led = agentSettings(['claude', 'codex'], ['claude', 'codex'], false, 'codex');
+  const led = agentSettings(['claude', 'codex'], ['claude', 'codex'], 'codex');
   assert.deepEqual(led['.codex/hooks.json'].hooks.UserPromptSubmit, [AGENTS.codex.choices.hear.entry]);
   assert.deepEqual(led['.codex/hooks.json'].hooks.SessionStart, [AGENTS.codex.notice.entry, AGENTS.codex.choices.start.entry]);
   assert.deepEqual([...HEARS], Object.keys(AGENTS).filter((id) => AGENTS[id].choices.hear?.proven), 'the guard gives a number only where the hook that hears it was proven');

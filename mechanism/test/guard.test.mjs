@@ -671,9 +671,6 @@ test("G8: no false refusal of the lead's everyday work: redirections, heredocs, 
     for (const command of ['Remove-Item -Recurse -Force C:\\tmp\\data', 'rm -rf /c/tmp/data']) for (const who of [here, { ...here, role: 'worker', branch: 'task/x' }]) assert.equal(v(bash(command), who), 'deny', `${who.role}: ${command}`);
   } else assert.ok(found.tempDirs.includes('/tmp'));
   assert.deepEqual([context(real).levels, context(real).lead], [{ grants: [], buttons: [], refused: [] }, null], 'lines that name no level: the defaults, and no lead');
-  // While a discussion is open, a redirection of the lead's waits as its edits do.
-  assert.match(judge(bash('echo a > src/a.ts'), { ...ctx, discussion: true }).reason, /discussion mode is on/);
-  assert.equal(v(bash('echo a > .context/a.md'), { ...ctx, discussion: true }), 'allow');
   // A worker's folder is its whole world: what it redirects, and what its scripts name.
   for (const command of [
     `echo hi > ${outside}`, `git push origin task/demo *> ${outside}`, `pwsh -c "echo x" > ${outside}`, `(echo hi > ${outside})`,

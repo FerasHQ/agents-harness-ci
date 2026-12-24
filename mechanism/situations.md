@@ -917,3 +917,51 @@ them changed; in a commit made by `-a` or by a path, git says what is committed 
 hook, so a command of the staged files that makes a repository of its own and adds files to it must
 clear `GIT_INDEX_FILE` itself; judged in the folder, a commit is judged with the packages installed there
 and the files git ignores, as they are.
+
+## Accident guards (phase 1, step 4's rest)
+
+Step 4 as planned on 2026-11-17: the guard shrunk (done on 2026-12-07), its hook refusing whenever it cannot
+run on Claude Code (`onFailure: "block"`), permission rules denying the fence and the env files in both agents,
+and the discussion-mode trial removed. Since then what agents may do became the project's own, changed at his
+word in the conversation (2026-12-06, 2026-12-13; `core.md`, "Defaults are his to change": never say the kit
+forbids it). A permission rule written into an agent's settings is one his word cannot lift: a hook's allow
+never overrides it, and the settings files hold the guard, so no agent edits them. So the env files are held by
+the guard, as one more kind of what it never does, on both agents, lifted at his word like the others; the
+files that hold the guard are its kind already (`guard-edit`). The CI's workflow files are the project's own work, done on
+his word like any other; what reaches production is held where it goes out (a promotion, a deploy command); for a
+worker left alone, the unattended module's check before a push holds them (phase 6). It serves goals 3 and 6.
+
+- **A1.** On Claude Code the guard's hook refuses the call whenever it gives no answer: Node missing or not
+  starting, the guard failing to load or crashing, or no answer within its time (`onFailure: "block"`, in the
+  place and with the effect measured on the version the kit ships for: `npm run proof:fail-closed`; until it passes,
+  it ships disabled, composed only for that proof). Codex has no
+  such switch: there the launcher refuses what it can (the guard missing or broken), and the rest is a written
+  limit. Nothing else of the hook changes, so Codex trusts its entry as before.
+- **A2.** A guard that cannot run refuses every call, and the way out is his, written where the agent reads it, in
+  the refusal itself: the agent tells him and never looks for a way round; he restores the guard with git
+  (`git restore .harness`), in a terminal of his own. Codex's launcher keeps the text it is trusted by.
+- **A3.** Reading or changing a secret env file is a kind of what the guard never does (`env-files`), on both
+  agents: `.env`, `.env.<name>` and `<name>.env`, in any folder; the templates (`.env.example`, `.env.sample`,
+  `.env.template`, and the one the project names) stay open. It is judged in a file tool's path (Claude Code's
+  `Read`, `Grep`, `Write`, `Edit`, `MultiEdit`, `NotebookEdit`; Codex's patches; a path any other tool is given),
+  and in a command that names such a file: what prints, searches, copies, moves, deletes or writes it, a
+  redirection into or out of it, a pattern that can match one.
+- **A4.** What only lists or tests an env file passes (`ls`, `dir`, `Get-ChildItem`, `test`, `[`, `Test-Path`,
+  `stat`, `git check-ignore`, `git ls-files`, `git status`), and so do the words of what only prints text
+  (`echo`, `printf`, `Write-Output`, `Write-Host`), though not where they redirect. What loads one into a program
+  passes too (`--env-file`, `--env-file-if-exists`; `dotenv -e`, `dotenvx -f`, `env-cmd -f`; `source`, `.`), but
+  not beside code given inline (`-e`, `-p`, `--eval`, `--print`). A word with a space in it is text, not a file
+  (a commit message naming `.env`); a shell's command in it is read as its own.
+- **A5.** He lifts it at his word, like any kind, for the lead alone: for the project, for a round, or for one
+  file (`--on .env.local`); a worker never reads one. The refusal names the file and his command.
+- **A6.** The discussion-mode trial is gone: no setting, no hook, no file, and the guard reads no mode. A project
+  whose answers hold `discussionMode`, false or true, updates with no error: the setting leaves its answers, and
+  the plan says why. Where it was on, the update removes its hook entries and `.harness/mode.mjs`, and puts
+  neither back; a mode file left in the private context stops nothing. On Codex, where the hook that hears his
+  number stood after the trial's, it moves up, and Codex asks him to trust it again: the plan says so.
+
+Known limits: the guard reads text (F10), one command at a time: a script that opens an env file itself, a name
+made at run time, a command over a whole folder (`grep -r`), what a listing hands on through a pipe (`ls .env* |
+xargs cat`), a pattern without `env` in it (`.e*`), a patch fed to a shell by a heredoc, or a program that prints
+what it loaded is not seen; a name of the form `<name>.env` counts where it is a path or that file is there, so
+`process.env` is code; Codex's hook fails open where Node or the launcher cannot start.

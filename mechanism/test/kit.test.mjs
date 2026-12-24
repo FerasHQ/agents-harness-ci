@@ -227,7 +227,7 @@ test('each situation of mechanism/situations.md has one test named by its id, an
 
 test("the files the kit writes into a project cite the private context only by its top-level names", () => {
   const names = ['README.md', 'handover.md', 'about', 'agents', 'rounds', 'assets', 'archive', 'lane.md'];
-  const { files } = buildOutputs(KIT, { settings: { discussionMode: true }, packs: Object.keys(listPacks(KIT)).map((id) => ({ id })) });
+  const { files } = buildOutputs(KIT, { settings: {}, packs: Object.keys(listPacks(KIT)).map((id) => ({ id })) });
   for (const [p, text] of Object.entries(files)) {
     if (p === '.harness/check.mjs') continue;
     for (const m of text.matchAll(/\.context\/([A-Za-z0-9_.-]+)/g)) assert.ok(names.includes(m[1]), `${p} cites .context/${m[1]}`);

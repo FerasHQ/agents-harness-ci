@@ -24,8 +24,26 @@ export const DEFAULT_SETTINGS = Object.freeze({
   agents: { lead: 'Claude Code', workers: ['Codex'] },
   digits: 'latin',
   ports: {},
-  discussionMode: false,
 });
+
+/**
+ * The settings an earlier kit knew and this one dropped, each with why: an update takes them out of a
+ * project's answers and says so (`lib/plan.mjs`); set by hand, each is refused with its reason.
+ */
+export const RETIRED = Object.freeze({
+  discussionMode:
+    "the discussion-mode trial was removed (it misheard his words both ways); the rule on discussions stays, held by the agents' conduct",
+});
+
+/** The settings without those this kit dropped: `{ settings, dropped }`, `dropped` naming each with why. */
+export function withoutRetired(settings) {
+  if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) return { settings, dropped: [] };
+  const dropped = Object.keys(RETIRED).filter((key) => Object.hasOwn(settings, key));
+  if (!dropped.length) return { settings, dropped };
+  const kept = { ...settings };
+  for (const key of dropped) delete kept[key];
+  return { settings: kept, dropped: dropped.map((key) => `${key}: ${RETIRED[key]}`) };
+}
 
 const LEVELS = ['grants', 'buttons', 'refused'];
 
@@ -37,6 +55,8 @@ const OWNERS = {
 
 /** The settings with every missing value filled from the defaults; throws on a bad value. */
 export function resolveSettings(input = {}) {
+  const retired = Object.keys(input).filter((k) => Object.hasOwn(RETIRED, k));
+  if (retired.length) throw new Error(`Setting ${retired.map((k) => `${k}: ${RETIRED[k]}`).join('; ')}; take it out of the answers.`);
   const unknown = Object.keys(input).filter((k) => !Object.hasOwn(DEFAULT_SETTINGS, k));
   if (unknown.length) throw new Error(`Unknown setting: ${unknown.join(', ')}.`);
   const s = { ...structuredClone(DEFAULT_SETTINGS), ...structuredClone(input) };
@@ -85,7 +105,6 @@ export function resolveSettings(input = {}) {
     if (taken.has(port)) fail(`ports.${taken.get(port)} and ports.${app} take the same port: each app takes its own`);
     taken.set(port, app);
   }
-  if (typeof s.discussionMode !== 'boolean') fail('discussionMode must be true or false');
   return s;
 }
 
@@ -174,8 +193,6 @@ export function renderSettings(input) {
     const each = ports.map(([app, port]) => `${app} on port ${port}`).join(', ');
     lines.push(`Dev servers: ${each}; each fails rather than move to another port (\`strictPort\`); tests take port 0.`);
   }
-  if (s.discussionMode)
-    lines.push('Discussion mode (trial): his discussion words stop edits and history changes until his go word; the guard holds it.');
 
   return ['# Project settings', '', ...lines.map((l) => `- ${l}`), ''].join('\n');
 }

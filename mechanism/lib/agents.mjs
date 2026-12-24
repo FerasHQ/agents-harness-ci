@@ -17,10 +17,14 @@
  * through, in Claude Code (any exit code but 2) and in Codex (no JSON answer). So the command is a
  * launcher: it loads the guard and runs it, and any failure to do so answers "deny" the way the
  * agent reads it (Claude Code: exit code 2 with the reason on stderr; Codex: the JSON answer).
+ * What no launcher can catch (Node not starting, no answer in its time) Claude Code refuses by the
+ * hook's `onFailure: "block"` (`npm run proof:fail-closed`); Codex has no such switch.
  * No double quote, dollar sign or backtick inside, so every shell passes it to Node unchanged.
  */
 export function guardCommand(agent, base, failExit) {
-  const deny = `(e) => { const r = 'The project guard did not run (' + (e && (e.code || e.message)) + '), so the call is refused until it does.'; process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: r } })); process.stderr.write(r); process.exit(${failExit}); }`;
+  // Where the guard cannot run, the way out is his, said where the agent reads it (A2): Codex's text stays as it was, for it trusts a hook by its text.
+  const out = agent === 'codex' ? '' : ' Tell him, and never look for a way round it: he restores it with git restore .harness, in a terminal of his own.';
+  const deny = `(e) => { const r = 'The project guard did not run (' + (e && (e.code || e.message)) + '), so the call is refused until it does.${out}'; process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: r } })); process.stderr.write(r); process.exit(${failExit}); }`;
   return `node -e "import(require('url').pathToFileURL(require('path').resolve(${base}, '.harness/guard.mjs')).href).then((g) => g.main()).catch(${deny})" -- --agent ${agent}`;
 }
 
@@ -38,7 +42,9 @@ export const AGENTS = {
         matcher: '*',
         hooks: [{ type: 'command', command: guardCommand('claude', "process.env.CLAUDE_PROJECT_DIR || '.'", 2), timeout: 30 }],
       },
-      mode: { hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR"/.harness/mode.mjs --agent claude', timeout: 30 }] },
+      // A hook that gives no answer (Node not starting, the launcher crashing, no answer in its time) refuses the
+      // call: written into the guard's hook once `npm run proof:fail-closed` passed on the version shipped for.
+      failClosed: { proven: false, hook: { onFailure: 'block' } },
     },
     worker: { proven: true },
     notice: {
@@ -59,8 +65,8 @@ export const AGENTS = {
     guard: {
       proven: true,
       file: '.codex/hooks.json',
+      // Codex has no such switch: its hooks fail open, and it trusts each by its place and text.
       entry: { matcher: '.*', hooks: [{ type: 'command', command: guardCommand('codex', "'.'", 0), timeout: 30 }] },
-      mode: { hooks: [{ type: 'command', command: 'node .harness/mode.mjs --agent codex', timeout: 30 }] },
     },
     worker: { proven: true },
     notice: {

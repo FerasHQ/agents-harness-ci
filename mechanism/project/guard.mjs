@@ -429,9 +429,9 @@ function writable(target, ctx) {
 
 /**
  * The judgement on one changed path: null when it may change, else a refusal or his button. Without the
- * fence (`fence: false`), only what holds the guard, `.git` and an open discussion are judged.
+ * fence (`fence: false`), only what holds the guard, `.git` and the env files are judged.
  */
-function pathProblem(target, verb, ctx, { fence = true } = {}) {
+function pathProblem(target, verb, ctx, { fence = true, env = true } = {}) {
   const t = place(String(target).trim(), ctx);
   if (!t) return null;
   let found = ALLOW;
@@ -440,6 +440,7 @@ function pathProblem(target, verb, ctx, { fence = true } = {}) {
     found = worst(found, never(ctx, kind, reason, at));
     return found.verdict === 'deny';
   };
+  if (env && namesEnv(t, ctx) && held('env-files', envReason(`${verb} ${t}`), envPlace(t, ctx))) return found;
   if (unresolvable(t) && HOLDS.test(t) && held('guard-edit', `${verb} ${t} would change what holds the project guard in place, or .git.`)) return found;
   if (!unresolvable(t)) {
     const resolved = path.resolve(ctx.cwd, t);
@@ -449,16 +450,9 @@ function pathProblem(target, verb, ctx, { fence = true } = {}) {
   // (`.git` here is a kind of its own, judged above.)
   const inGit = !unresolvable(t) && isGitDir(path.resolve(ctx.cwd, t), ctx) && inside(path.resolve(ctx.cwd, t), ctx.root);
   if (fence && !inGit && !writable(t, ctx) && held('outside', `${verb} ${t} is outside the working folder.`, unresolvable(t) ? undefined : path.resolve(ctx.cwd, t))) return found;
-  if (ctx.discussion && !unresolvable(t)) {
-    const resolved = path.resolve(ctx.cwd, t);
-    if (inside(resolved, ctx.root) && !inside(resolved, path.join(ctx.root, '.context')))
-      return deny(`discussion mode is on: ${verb} ${t} waits for his go word; drafts go in the private context folder.`);
-  }
   return found.verdict === 'allow' ? null : found;
 }
 
-/** The git acts that change history or the checkout, refused while discussion mode is on. */
-const HISTORY_ACTS = new Set(['commit', 'push', 'merge', 'rebase', 'reset', 'checkout', 'switch', 'cherry-pick', 'revert', 'am', 'tag', 'pull', 'restore', 'stash']);
 
 // --- verdicts ----------------------------------------------------------------
 
@@ -484,7 +478,7 @@ export const BUTTONS = new Set(['claude']);
 /** The agents that show no button, but whose hook on his messages was measured: a number he types there is his yes (P5). */
 export const HEARS = new Set(['codex']);
 /** The kinds that are about a path: a case of theirs is a file, or a folder and what is in it (P3). */
-export const PATH_KINDS = new Set(['outside', 'guard-edit', 'git-folder']);
+export const PATH_KINDS = new Set(['outside', 'guard-edit', 'git-folder', 'env-files']);
 
 /**
  * What is never done, by kind, in the words the rule book uses: refused by default, and lifted for the
@@ -516,6 +510,7 @@ export const NEVER = {
   'host-branch-delete': "deleting a branch through the host's API, where nothing checks its commits are merged",
   'machine-tools': "the agents' tools installed or changed on his machine",
   'mcp-writes': "writing through a hosted service's MCP",
+  'env-files': 'reading or changing a secret env file (.env and the like; the templates stay open)',
 };
 
 /** The project's acts its levels may name, besides its promotions (`promote:<line>`), NEVER's kinds and its commands (`cmd:<words>`). */
@@ -911,7 +906,7 @@ export function parseChoice(words, lines, root) {
   if (unknown) return problem(`"${unknown}" is none of the acts here: ${actsToName(lines)}.`);
   if (on !== null) {
     const paths = acts.filter((act) => PATH_KINDS.has(act)).length;
-    if (paths && paths !== acts.length) return problem('--on is a file or folder for the kinds about paths (outside, guard-edit, git-folder) and a name for the rest: choose them apart.');
+    if (paths && paths !== acts.length) return problem(`--on is a file or folder for the kinds about paths (${[...PATH_KINDS].join(', ')}) and a name for the rest: choose them apart.`);
     if (acts.includes('hosted') && HOSTED_PROJECT.test(`hosted:${on}`)) return problem(`one hosted project is an act of its own: hosted:${on}, with no --on.`);
     if (paths) {
       const at = place(on.replace(/^~(?=[\\/]|$)/, () => os.homedir()), { tempDirs: [os.tmpdir()] });
@@ -1491,7 +1486,6 @@ function gitRule(segment, ctx) {
   const args = words.slice(i + 1);
   const flags = args.map(lower);
   if (skipsHooks(sub, args) && held('hooks-off', `git ${sub} --no-verify skips the project's hooks: fix what they report instead.`)) return verdict;
-  if (ctx.discussion && HISTORY_ACTS.has(sub)) return deny(`discussion mode is on: git ${sub} waits for his go word.`);
   if (sub === 'config' && configsHooks(args) && held('hooks-off', `this git config ${HOOKS_OFF}`)) return verdict;
   if (dir && !inside(path.resolve(ctx.cwd, dir), ctx.root) && !GIT_READ_ONLY.has(sub) && held('other-folder', `git ${sub} pointed at another folder (${dir}).`)) return verdict;
   if (sub === 'push') return worst(verdict, pushRule(args, ctx));
@@ -1503,7 +1497,7 @@ function gitRule(segment, ctx) {
     if (sourced) {
       const paths = dash >= 0 ? args.slice(dash + 1) : args.filter((a, k) => !a.startsWith('-') && !/^(-s|--source)$/.test(args[k - 1] ?? ''));
       for (const p of paths) {
-        verdict = worst(verdict, pathProblem(p, `git ${sub}`, { ...ctx, discussion: false }, { fence: false }) ?? ALLOW);
+        verdict = worst(verdict, pathProblem(p, `git ${sub}`, ctx, { fence: false, env: !(sub === 'rm' && flags.includes('--cached')) }) ?? ALLOW);
         if (verdict.verdict === 'deny') return verdict;
       }
     }
@@ -1556,7 +1550,7 @@ function gitRule(segment, ctx) {
 // --- files, processes and the desktop --------------------------------------------
 
 const DELETE_VERBS = new Set(['rm', 'rmdir', 'rd', 'del', 'erase', 'remove-item', 'ri', 'rimraf', 'unlink']);
-const WRITE_VERBS = new Set(['set-content', 'add-content', 'out-file', 'new-item', 'ni', 'tee', 'tee-object', 'clear-content', 'rename-item', 'ren', 'touch', 'truncate']);
+const WRITE_VERBS = new Set(['set-content', 'add-content', 'sc', 'ac', 'out-file', 'new-item', 'ni', 'tee', 'tee-object', 'clear-content', 'rename-item', 'ren', 'touch', 'truncate']);
 const MOVE_VERBS = new Set(['mv', 'move', 'move-item', 'mi']);
 const COPY_VERBS = new Set(['cp', 'copy', 'copy-item', 'xcopy', 'robocopy']);
 const NAMED_DEST = new Set(['-destination', '-dest']);
@@ -1577,6 +1571,13 @@ function opensDesktopApp(verb, rest) {
   return false;
 }
 
+/** A PowerShell writer's text among its words that are no option: the one after its places, which go on while a word ends with a comma. */
+function writtenText(positional) {
+  let i = 0;
+  while (i < positional.length && /,$/.test(positional[i])) i++;
+  return positional[i + 1] ?? null;
+}
+
 function fileRule(words, ctx) {
   const verb = program(words[0] ?? '');
   const nothing = /^(nul|\$null|&1|&2|\/dev\/null)$/i;
@@ -1595,8 +1596,10 @@ function fileRule(words, ctx) {
     }
   }
   if (DELETE_VERBS.has(verb) || MOVE_VERBS.has(verb) || WRITE_VERBS.has(verb)) {
-    const targets = rest.filter(looksLikePath);
-    if (targets.length === 0) targets.push(...rest.filter((w) => !w.startsWith('-') && !/^\/[a-z?]{1,2}$/i.test(w)));
+    // A PowerShell writer's second word that is no option is the text it writes, not a place (`Add-Content .gitignore '.env'`).
+    const text = ['set-content', 'add-content', 'sc', 'ac'].includes(verb) && !given.some((w) => /^-value([=:]|$)/i.test(w)) ? writtenText(rest.filter((w) => !w.startsWith('-'))) : null;
+    const targets = rest.filter((w) => w !== text && looksLikePath(w));
+    if (targets.length === 0) targets.push(...rest.filter((w) => w !== text && !w.startsWith('-') && !/^\/[a-z?]{1,2}$/i.test(w)));
     for (const t of targets) if (judged(pathProblem(t, verb, ctx))) return verdict;
   }
   if (COPY_VERBS.has(verb)) {
@@ -1999,6 +2002,7 @@ function shellRule(command, given, depth = 0) {
     seen.add(key);
     const words = bare(segment);
     const verb = program(words[0] ?? '');
+    if (judged(envRule(words, ctx))) return verdict;
     // Before a shell too, which hands them on to what it runs.
     if (variablesSwitchHooks(segment) && judged(never(ctx, 'hooks-off', `GIT_CONFIG_KEY or GIT_CONFIG_PARAMETERS ${HOOKS_OFF}`))) return verdict;
     // Supabase's consent, set for what follows (`export SUPABASE_YES=1`, `$env:SUPABASE_YES = 1`, before a shell).
@@ -2036,6 +2040,248 @@ function shellRule(command, given, depth = 0) {
     for (const segment of segments(command, { joined: true })) if (judged(supabaseRule(segment, ctx))) return verdict;
   return verdict;
 }
+
+// --- env files ------------------------------------------------------------------------
+
+/** A path's last part, a file's name. */
+const lastPart = (word) => String(word).replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? '';
+/** The names glued in a word (`HEAD:.env`, `f=@.env`, `if=.env`, `<.env`, `./.env:/app/.env:ro`), each its last part. */
+const namesIn = (word) => String(word).split(/[:=<>@]/).map(lastPart).filter(Boolean);
+
+/**
+ * The form of a secret env file's name (A3): `dot` for `.env` and `.env.<name>`, `suffix` for `<name>.env`, null for
+ * any other, a template (`.env.example`, `.env.sample`, `.env.template`: a project's own is one of these,
+ * `lib/answers.mjs`) and code named after one (`.env.d.ts`) among them. An editor's backup (`.env~`) is the file.
+ */
+function envForm(name) {
+  const base = String(name).replace(/~$/, '');
+  if (/\.(example|sample|template)$/i.test(base) || /\.(?:[cm]?[jt]sx?|d\.ts)$/i.test(base)) return null;
+  if (/^\.env(\..+)?$/i.test(base)) return 'dot';
+  if (/^.+\.env$/i.test(base)) return 'suffix';
+  return null;
+}
+
+/** Is this a secret env file's name, wherever it is? */
+export const isSecretEnv = (name) => namesIn(name).some((part) => envForm(part) !== null);
+
+/** The names a pattern is tried on: one with `env` in it that matches any of them names a secret env file. */
+const ENV_SAMPLES = ['.env', '.env.local', '.env.production', 'prod.env'];
+const escaped = (text) => text.replace(/[.+^$()|\\]/g, (c) => `\\${c}`);
+
+/** A glob's last part as a pattern: `*`, `?`, `[...]` and `{a,b}` as a shell reads them. */
+function globPattern(glob) {
+  let out = '';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    const end = c === '[' ? glob.indexOf(']', i + 1) : c === '{' ? glob.indexOf('}', i + 1) : -1;
+    if (c === '*') out += '.*';
+    else if (c === '?') out += '.';
+    else if (c === '[' && end > i) {
+      out += `[${glob.slice(i + 1, end).replace(/^!/, '^').replace(/\\/g, '\\\\')}]`;
+      i = end;
+    } else if (c === '{' && end > i) {
+      out += `(?:${glob.slice(i + 1, end).split(',').map((part) => escaped(part).replace(/\*/g, '.*')).join('|')})`;
+      i = end;
+    } else out += escaped(c);
+  }
+  return new RegExp(`^${out}$`, 'i');
+}
+
+/**
+ * Does a word name a secret env file, or a pattern that can match one? A word with a space in it is text. A name of the
+ * form `<name>.env` is a file only as a path, or where that file is there: `process.env` and `import.meta.env` are code.
+ */
+export function namesEnv(word, ctx = null) {
+  const w = String(word ?? '');
+  if (!w || /\s/.test(w)) return false;
+  const parts = namesIn(w);
+  // A pattern with `env` in it that can match one of them.
+  const globbing = (part) => {
+    if (!/env/i.test(part)) return false;
+    try {
+      const pattern = globPattern(part);
+      return ENV_SAMPLES.some((sample) => pattern.test(sample));
+    } catch {
+      return true;
+    }
+  };
+  if (parts.some((part) => /[*?[{]/.test(part) && globbing(part))) return true;
+  const forms = parts.filter((part) => !/[*?[{]/.test(part)).map(envForm);
+  if (forms.includes('dot')) return true;
+  if (!forms.includes('suffix')) return false;
+  if (/[\\/]/.test(w)) return true;
+  const at = ctx ? envPlace(w, ctx) : undefined;
+  return Boolean(at && existsSync(at));
+}
+
+/** Where an env file named is, for a case of his (`--on <file>`): none for a pattern or a place the guard cannot resolve. */
+function envPlace(word, ctx) {
+  const t = place(String(word), ctx);
+  if (unresolvable(t) || /[*?[{]/.test(t)) return undefined;
+  // `HEAD:.env`, `f=@.env`, `if=.env`, `<.env`: the file is what follows; a drive's letter is no such glue.
+  const glued = /^(?![a-z]:[\\/])[^\\/]*[:=<>@]/i.exec(t);
+  const file = glued ? t.slice(glued[0].length) : t;
+  if (!file) return undefined;
+  if (ctx.standing?.dir === UNKNOWN && !path.isAbsolute(file)) return undefined;
+  const dir = ctx.standing?.dir && ctx.standing.dir !== UNKNOWN ? ctx.standing.dir : ctx.cwd;
+  return path.resolve(dir, file);
+}
+
+const envReason = (what) => `${what}: a secret env file, whose values stay out of the conversation and its logs; its template (.env.example) stays open.`;
+
+/** The programs whose words name a file only to list or test it, or are text they print (A4); where they redirect is still read. */
+const ENV_LISTS = new Set(['ls', 'dir', 'get-childitem', 'gci', 'test', '[', '[[', 'test-path', 'stat', 'echo', 'printf', 'write-output', 'write-host', 'source', '.']);
+/** Listing programs that can also run or delete what they find, by the options that do. */
+const ENV_FINDERS = { find: /^-(exec|execdir|ok|okdir|delete|fprint\w*|fls)$/, fd: /^(-x|-X|--exec|--exec-batch)$/ };
+/** The programs that search files for a pattern: the pattern is text, the files after it are read. */
+const SEARCHERS = new Set(['grep', 'egrep', 'fgrep', 'rg', 'ag', 'ack', 'findstr']);
+/** A searcher's options that take a value in the next word, and those whose value is a file or a glob of files it reads. */
+const SEARCH_VALUED = new Set(['-A', '-B', '-C', '-m', '--max-count', '-t', '--type', '-T', '--type-not', '-M', '--max-columns', '-j', '--threads', '-g', '--glob', '--include', '--exclude', '--exclude-dir', '-f', '--file', '--color', '--colors']);
+const SEARCH_FILES = new Set(['-g', '--glob', '--include', '-f', '--file']);
+/** git's options before its command that take a value in the next word. */
+const GIT_VALUED = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--config-env', '--exec-path']);
+/** The options that load an env file into a program; `*` for every program. */
+const ENV_LOADERS = { '*': ['--env-file', '--env-file-if-exists'], dotenv: ['-e', '-f', '--file'], dotenvx: ['-f', '--env-file'], 'env-cmd': ['-f', '--file'] };
+/** The programs that run code given inline, and its options before the script: an env file loaded beside them is read. */
+const INLINE_RUNNERS = new Set(['node', 'bun', 'deno', 'tsx']);
+const INLINE_CODE = /^(-e|-p|--eval|--print)(=|$)/;
+
+/** git's command past its own options, and the words after it. */
+function gitCommand(args) {
+  for (let i = 0; i < args.length; i++) {
+    if (GIT_VALUED.has(args[i])) i++;
+    else if (!args[i].startsWith('-')) return { sub: lower(args[i]), rest: args.slice(i + 1) };
+  }
+  return { sub: '', rest: [] };
+}
+
+/** Does a git command name a file without reading or changing it (A4)? */
+function gitLists({ sub, rest }) {
+  if (['check-ignore', 'ls-files', 'status'].includes(sub)) return true;
+  // Out of git, and left on disk; a log of what touched it, its text not shown.
+  if (sub === 'rm') return rest.includes('--cached');
+  if (sub === 'log') return !rest.some((a) => /^(-p|-u|-U\d*|--patch\S*|--unified\S*|--full-diff|--word-diff\S*|--color-words\S*|--cc|-c|-L.*|--diff-merges\S*|--remerge-diff|--ext-diff)$/.test(a));
+  return false;
+}
+
+/** The indexes of a command's words that are text, not files: a search's pattern, the value a PowerShell writer writes. */
+function textWords(verbs, args) {
+  const all = [...verbs];
+  const searches = all.some((v) => SEARCHERS.has(v) || v === 'git-grep');
+  const sls = verbs.has('select-string') || verbs.has('sls');
+  const writes = all.some((v) => ['add-content', 'set-content', 'ac', 'sc'].includes(v));
+  const findstr = verbs.has('findstr');
+  const text = new Set();
+  const positional = [];
+  let explicit = false;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (findstr && /^\/./.test(a)) {
+      // findstr's `/C:<text>` is its pattern, in the same word.
+      if (/^\/c:/i.test(a)) {
+        explicit = true;
+        text.add(i);
+      }
+      continue;
+    }
+    if (!a.startsWith('-') || a === '-') {
+      positional.push(i);
+      continue;
+    }
+    const joined = a.includes('=') || a.includes(':');
+    const name = a.split(/[=:]/)[0];
+    const textual = (searches && /^(-e|--regexp)$/.test(name)) || (sls && /^-pattern$/i.test(name)) || (writes && /^-value$/i.test(name));
+    if ((textual && !writes) || (searches && /^(-f|--file)$/.test(name))) explicit = true;
+    if (joined) {
+      if (textual) text.add(i);
+      continue;
+    }
+    const valued = textual || (searches && SEARCH_VALUED.has(name)) || ((sls || writes) && /^-(path|literalpath|encoding|filter|include|exclude)$/i.test(name));
+    if (!valued) continue;
+    if (textual) text.add(i + 1);
+    i++;
+  }
+  // A search's first word that is no option is its pattern, unless an option gave one.
+  if ((searches || sls) && !explicit && positional.length) text.add(positional[0]);
+  // A PowerShell writer's second word that is no option is the value it writes.
+  if (writes && !args.some((a) => /^-value([=:]|$)/i.test(a))) {
+    // Its places named by -Path, the first word that is no option is its text; else the one after its places.
+    const named = args.some((a) => /^-(path|literalpath)([=:]|$)/i.test(a));
+    const words = positional.map((i) => args[i]);
+    const at = named ? 0 : words.indexOf(writtenText(words));
+    if (at >= 0 && at < positional.length) text.add(positional[at]);
+  }
+  return text;
+}
+
+/** A command's words that name a secret env file (A3, A4): a refusal of the kind `env-files`, his level where he lifted it. */
+function envRule(words, ctx) {
+  // The project's own command names a file for one case (`--on .env.local`) and reads none: `choiceRule` judges it.
+  if (words.slice(0, 4).some((w) => /(^|[\\/])choices\.mjs$/.test(w))) return ALLOW;
+  const named = [];
+  // Redirections, apart or glued to a word (`<.env`, `cat<.env`, `done <.env`).
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if (['>', '>>', '<'].includes(w)) {
+      if (namesEnv(words[i + 1] ?? '', ctx)) named.push(words[i + 1]);
+    } else if (/[<>]/.test(w) && !/\s/.test(w)) {
+      const target = w.split(/[<>]+/).pop();
+      if (namesEnv(target, ctx)) named.push(target);
+    }
+  }
+  const given = withoutRedirections(words.filter((w, i) => w !== '<' && words[i - 1] !== '<'));
+  // The programs the command may be: its own, and what it runs behind a runner (`npx dotenv`, `pnpm dotenv`).
+  const verbs = new Set([program(given[0] ?? ''), ...roads(given).map((road) => program(road[0] ?? ''))].filter(Boolean));
+  let args = given.slice(1);
+  let lists = [...verbs].some((v) => ENV_LISTS.has(v) || (Object.hasOwn(ENV_FINDERS, v) && !args.some((a) => ENV_FINDERS[v].test(a))));
+  if (verbs.has('git')) {
+    const git = gitCommand(args);
+    lists = gitLists(git);
+    if (git.sub === 'grep') verbs.add('git-grep');
+    args = git.rest;
+  }
+  if (!lists) {
+    // Code given inline before the script is read with the file it loads; after the script, a flag is the script's.
+    const script = args.findIndex((a, i) => !a.startsWith('-') && !ENV_LOADERS['*'].includes(args[i - 1]));
+    const inline = [...verbs].some((v) => INLINE_RUNNERS.has(v)) && args.slice(0, script < 0 ? args.length : script).some((a) => INLINE_CODE.test(a));
+    const sub = lower(args.find((a) => !a.startsWith('-')) ?? '');
+    const loads = (v) => (v === 'dotenvx' ? sub === 'run' : v === 'dotenv' ? !args.some((a) => ['-p', 'get', 'list', 'set', 'unset'].includes(a)) : true);
+    const loaders = inline ? [] : [...ENV_LOADERS['*'], ...[...verbs].filter((v) => Object.hasOwn(ENV_LOADERS, v) && v !== '*' && loads(v)).flatMap((v) => ENV_LOADERS[v])];
+    const text = textWords(verbs, args);
+    for (let i = 0; i < args.length; i++) {
+      if (text.has(i)) continue;
+      const w = args[i];
+      const eq = w.startsWith('-') ? w.indexOf('=') : -1;
+      const option = eq > 0 ? w.slice(0, eq) : w;
+      if (loaders.includes(option)) {
+        // Loaded into the program, not read: its value, given after it or after its `=`.
+        if (eq < 0) i++;
+        continue;
+      }
+      const word = eq > 0 ? w.slice(eq + 1) : w;
+      // A glob a search leaves out (`-g '!.env'`, `--exclude .env`) names nothing it reads.
+      const by = eq > 0 ? option : args[i - 1] ?? '';
+      if (/^--exclude/.test(by) || (SEARCH_FILES.has(by) && word.startsWith('!'))) continue;
+      if (namesEnv(word, ctx)) named.push(word);
+    }
+  }
+  if (!named.length) return ALLOW;
+  const shown = [...new Set(named)].join(', ');
+  return never(ctx, 'env-files', envReason(`${program(words[0] ?? '') || 'the command'} ${shown}`), named.map((w) => envPlace(w, ctx)));
+}
+
+/** The paths another tool is given (Claude Code's `Read`, `Grep`, an MCP server's `read_file`): its listing of names aside (`Glob`). */
+function envToolRule(tool, input, ctx) {
+  if (tool === 'Glob' || input === null || typeof input !== 'object') return ALLOW;
+  const named = [];
+  for (const key of ['file_path', 'notebook_path', 'path', 'paths', 'glob', 'source', 'destination'])
+    for (const value of [input[key]].flat()) if (typeof value === 'string' && namesEnv(value.trim(), ctx)) named.push(value.trim());
+  if (!named.length) return ALLOW;
+  return never(ctx, 'env-files', envReason(`${tool} ${[...new Set(named)].join(', ')}`), named.map((w) => envPlace(w, ctx)));
+}
+
+/** A command given as a list of words (Codex), as one line a shell would read the same: each word with a space or a quote in it quoted. */
+const quoted = (word) => (/^[\w@%+=:,./\\-]+$/.test(String(word)) ? String(word) : `'${String(word).replaceAll("'", "'\\''")}'`);
 
 // --- edits and other tools ------------------------------------------------------------
 
@@ -2094,10 +2340,12 @@ function read(event, ctx) {
       return pathProblem(target, 'editing', ctx) ?? ALLOW;
     }
     if (tool === 'Bash' || tool === 'PowerShell' || tool === 'shell' || tool === 'local_shell' || typeof input.command === 'string' || Array.isArray(input.command)) {
-      const command = Array.isArray(input.command) ? input.command.join(' ') : String(input.command ?? '');
+      if (Array.isArray(input.command) && /^(apply_patch|applypatch)$/i.test(program(input.command[0] ?? '')) && input.command.length > 1) return patchRule(input.command.slice(1).join('\n'), ctx);
+      const command = Array.isArray(input.command) ? input.command.map(quoted).join(' ') : String(input.command ?? '');
       return shellRule(command, ctx);
     }
-    return toolRule(tool, input, ctx);
+    const env = envToolRule(tool, input, ctx);
+    return env.verdict === 'deny' ? env : worst(env, toolRule(tool, input, ctx));
   } catch (error) {
     return deny(`the guard could not read this call (${error instanceof Error ? error.message : String(error)}); refused to be safe.`);
   }
@@ -2217,8 +2465,6 @@ export function context(cwd, { agent = 'unknown', mode = null } = {}) {
   const own = agent === 'claude' ? [path.join(os.homedir(), '.claude', 'plans')] : [];
   // On Windows, Git Bash's /tmp is read as the first of these (`place`); elsewhere it is itself.
   const tempDirs = [...new Set([os.tmpdir(), process.env.TEMP, process.env.TMP, ...(process.platform === 'win32' ? [] : ['/tmp']), ...own].filter(Boolean))];
-  // The discussion-mode trial: on only when the settings switch it on and his words set it.
-  const discussion = config.discussionMode === true && existsSync(path.join(root, '.context', 'agents', 'mode.json'));
   const levels = readLevels(root, config);
   const { levels: anchor, ...kept } = readRecord(root, commonDir, config);
   return {
@@ -2229,7 +2475,6 @@ export function context(cwd, { agent = 'unknown', mode = null } = {}) {
     branch,
     agent,
     mode,
-    discussion,
     lines: { working: config.working ?? null, release: config.release ?? [] },
     lead: config.lead ?? null,
     levels,

@@ -60,7 +60,7 @@ export function render({ kitRoot, answers, projectRoot = null, profileText = nul
     files: out.files,
     copies: out.copies,
     block: out.block,
-    json: agentSettings(out.adapters, out.notices, out.inputs.settings.discussionMode, agentId(out.inputs.settings.agents.lead)),
+    json: agentSettings(out.adapters, out.notices, agentId(out.inputs.settings.agents.lead), { withUnproven }),
     sections: {
       '.gitignore': { begin: GITIGNORE_BEGIN, end: GITIGNORE_END, text: ignoreSection },
       '.codex/config.toml': codex,
@@ -90,20 +90,22 @@ function keptSection(configText) {
 }
 
 /**
- * The kit's keys in each agent's settings file: the guard's hook entry, the update notice's and
- * the discussion-mode trial's when they are on, and, for the lead, his choices': what holds told at
+ * The kit's keys in each agent's settings file: the guard's hook entry, the update notice's when it
+ * is on, and, for the lead, his choices': what holds told at
  * each session's start, and his number heard where it shows no button (last in their lists: Codex
  * trusts each hook by its place and its text, so the ones before it stay trusted); nothing for an
  * agent the kit does not wire.
  */
-export function agentSettings(adapters, notices, discussionMode, lead = null) {
+export function agentSettings(adapters, notices, lead = null, { withUnproven = false } = {}) {
   const json = {};
   for (const [id, agent] of Object.entries(AGENTS)) {
     const hooks = {};
     if (adapters.includes(id)) {
-      hooks.PreToolUse = [agent.guard.entry];
+      // The guard's hook refusing when it gives no answer, where that was proven (or for its proof).
+      const closed = agent.guard.failClosed && (agent.guard.failClosed.proven || withUnproven) ? agent.guard.failClosed.hook : null;
+      hooks.PreToolUse = [closed ? { ...agent.guard.entry, hooks: agent.guard.entry.hooks.map((hook) => ({ ...hook, ...closed })) } : agent.guard.entry];
       const choice = (part) => id === lead && part?.proven && part.entry;
-      const heard = [discussionMode && agent.guard.mode, choice(agent.choices.hear)].filter(Boolean);
+      const heard = [choice(agent.choices.hear)].filter(Boolean);
       const started = [notices.includes(id) && agent.notice.entry, choice(agent.choices.start)].filter(Boolean);
       if (heard.length) hooks.UserPromptSubmit = heard;
       if (started.length) hooks.SessionStart = started;

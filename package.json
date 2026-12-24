@@ -13,7 +13,8 @@
     "proof:setup": "node mechanism/proof/setup-proof.mjs",
     "proof:config-order": "node mechanism/proof/config-order-proof.mjs",
     "proof:entry-skills": "node mechanism/proof/entry-skills-proof.mjs",
-    "proof:choices": "node mechanism/proof/choices-proof.mjs"
+    "proof:choices": "node mechanism/proof/choices-proof.mjs",
+    "proof:fail-closed": "node mechanism/proof/fail-closed-proof.mjs"
   },
   "devDependencies": {
     "eslint": "10.13.0"
