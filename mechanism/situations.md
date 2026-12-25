@@ -965,3 +965,46 @@ made at run time, a command over a whole folder (`grep -r`), what a listing hand
 xargs cat`), a pattern without `env` in it (`.e*`), a patch fed to a shell by a heredoc, or a program that prints
 what it loaded is not seen; a name of the form `<name>.env` counts where it is a path or that file is there, so
 `process.env` is code; Codex's hook fails open where Node or the launcher cannot start.
+
+## Continuity (phase 1, step 5)
+
+What lets the work go on across a compact, a pause, a crash and a change of agent. It serves goals 1 and 4. Measured on
+2026-12-25 with no model turn: Claude Code 2.1.346 runs none of the project's hooks in a session started in a
+subfolder (F5 again), and reports its memory folder as a session starts only while auto memory is on; Codex 0.167.0
+lists its `memories` feature as stable and off.
+
+- **R1.** Each session's start says, in a few lines, what the lead needs to go on: the handover's age, who wrote it,
+  its topic and the first line of its next step, flagged old past 24 hours (check it against `git status`); a clone
+  whose kit hooks are not wired, with the command, unless the project waived them; git older than 2.54, which ignores
+  the kit's hooks. Never his last words; nothing to a worker (`.harness/run.json`); nothing when there is nothing to
+  say; it never blocks or fails a session. It rides the update notice's hook, so Codex's entry is as it was and asks
+  for no new trust; on Claude Code the same hook runs after a compact or a clear too, and says the update only as a
+  session starts.
+- **R2.** A session started below the project's root is told where it can be: Claude Code runs none of the project's
+  hooks there, so the handover and recovery skills check where they run (`git rev-parse --show-prefix`) and say it
+  first, with what it means (no guard) and the way out (a session opened at the root). The rule book has no room for
+  it: its largest composition is at Codex's budget less the project's own reserve.
+- **R3.** Codex has a recovery of its own (`$recover`, `.agents/skills/recover/`): having no subagent, it follows the
+  recovery procedure itself, read-only, with the same readers, for a Claude Code session of the folder or below it,
+  or a Codex session; its handover skill points to it. Every command the recovery skills give passes the guard, for
+  the lead on both agents and for a worker.
+- **R4.** Claude Code's auto memory is off in every project it works in (`autoMemoryEnabled: false` in `.claude/settings.json`),
+  so what an agent learns is written where every agent reads it; measured on the version shipped for:
+  `npm run proof:continuity`. It is the project's to change: a project that sets it back, or takes it out, keeps that
+  through every update. Where the project's memory folder already holds files, the plan counts them and says to move
+  what is still true into the project's records. Codex's memories are off by default, and the kit writes nothing to
+  the machine.
+- **R5.** Recovery prints no secret it can recognise: one redactor masks the known forms of keys and tokens, private
+  keys, credentials in an address, authorization headers and the values of secret-named variables, in every line
+  either reader prints (prompts, the app's own last prompt, the compact summary, tool lines, thread names).
+- **R6.** Recovery reads a history of any length line by line, keeping only what it prints: many lines, or one line of
+  many megabytes.
+- **R7.** Recovery finds a session opened below the folder by the folder its log records, never by a name that only
+  looks like it (a sibling project whose folder's name starts the same): the Claude Code reader with
+  `--root <folder>`, the Codex reader with `--below`; `--list` names each with its folder.
+
+Known limits: a Claude Code session started below the root has no guard and its start says nothing (F5); the
+redactor knows forms, not secrets: a password written in plain words, a value of a name it does not take for a
+secret's, or a secret of digits alone passes; what a model makes of the start note is its conduct; the note waits for
+its input to close, as the guard does, so run by hand with an input left open it waits for the hook's time. A root
+given through a link (a junction) finds the sessions opened through it, not those opened through its real path.

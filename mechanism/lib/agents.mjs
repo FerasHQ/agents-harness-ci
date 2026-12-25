@@ -47,9 +47,13 @@ export const AGENTS = {
       failClosed: { proven: false, hook: { onFailure: 'block' } },
     },
     worker: { proven: true },
+    // Its auto memory off in the project (R4), so what an agent learns is written where every agent reads it;
+    // `npm run proof:continuity` measures that it is off (no memory folder reported as a session starts).
+    memory: { proven: true, settings: { autoMemoryEnabled: false } },
+    // The note at a session's start (R1), and again after a compact or a clear: Claude Code trusts no hook by its text.
     notice: {
       proven: true,
-      entry: { matcher: 'startup|resume', hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR"/.harness/notice.mjs --agent claude', timeout: 15 }] },
+      entry: { matcher: 'startup|resume|clear|compact', hooks: [{ type: 'command', command: 'node "$CLAUDE_PROJECT_DIR"/.harness/notice.mjs --agent claude', timeout: 15 }] },
     },
     // His choices: what holds, told at each session's start (a compact's included). His button says yes here.
     choices: {

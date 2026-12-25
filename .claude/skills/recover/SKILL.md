@@ -14,18 +14,25 @@ With `codex` as the first argument it reads a Codex session instead: the newest 
 in the folder given (this folder when none is), for example a Codex worker's worktree, when a
 usage limit, a crash or a closed app stopped it half way. See "A Codex session" below.
 
+## Where you run
+
+Check it first: `git rev-parse --show-prefix`. If it prints a path, this session started below
+the project's root, where the project's hooks (the guard among them) do not run on Claude Code and
+are not known to run on Codex: say that first, and that a session opened at the root has them.
+
 ## Which history
 
-Claude Code keeps each folder's session logs under `~/.claude/projects/<slug>/`, where
-`<slug>` is the folder's absolute path as Windows writes it, with every non-alphanumeric
-character replaced by `-`. Compute the directory with node, never from `pwd` (Git Bash prints
-`/c/Users/…`, which gives a folder that does not exist):
+Claude Code keeps each folder's session logs under `~/.claude/projects/<slug>/`, one folder per
+folder a session was opened in, a subfolder's apart. The reader finds them all from the project's
+root, each by the folder its log records (never by the directory's name alone, which a sibling
+project's can share), so there is no directory to compute: give it the root, absolute, with
+forward slashes (`git rev-parse --show-toplevel`):
 
 ```bash
-node -e "console.log(require('path').join(require('os').homedir(), '.claude', 'projects', process.cwd().replace(/[^a-zA-Z0-9]/g, '-')))"
+node .claude/skills/recover/read-session.mjs --root "<root>" --list
 ```
 
-Run it from the folder the session was opened in (the repository root), not a subfolder.
+`--list` names each session with its folder, newest first; without it the reader reads the newest.
 
 ## A Codex session
 
@@ -42,8 +49,8 @@ Call the Agent tool with:
 - `subagent_type`: `session-recovery`
 - `description`: `Recover session state from history`
 - `prompt`: a self-contained brief giving:
-  - **Session log directory:** computed above; for `codex`, **Codex session of:** the folder
-    instead.
+  - **Project root:** the root above, for the reader's `--root`; for `codex`, **Codex session
+    of:** the folder instead (and **below:** yes, to take its subfolders' sessions too).
   - **Working folder:** this session's folder (absolute, forward slashes), whose git state to
     read and where the reader scripts live.
   - **Depth:** the numeric argument if one was passed (`$ARGUMENTS`), otherwise `50`.

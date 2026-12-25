@@ -93,7 +93,7 @@ is `.context/README.md`. Read `.context/handover.md` and `.context/about/context
 session start. Anything personal about the developer lives there, never in a committed file.
 
 Write the handover with the `set-handover` skill and read it with `get-handover`. After a
-compact without a handover, Claude Code's `/recover` rebuilds the state from session history.
+compact without a handover, Claude Code's `/recover` (Codex's `$recover`) rebuilds the state from session history.
 
 ## Layout
 
@@ -105,7 +105,7 @@ compact without a handover, Claude Code's `/recover` rebuilds the state from ses
 | `mechanism/` | The mechanism module: `prepare.md` (a new project up to the choice of its stack, made for what the project needs before anything about the packs is read; every route starts there), `prepare-after-stack.md` (the rest of a new project), `adopt.md` (an existing project) and `update.md` (the agreed prepare, adoption and update sequences), `enforcers.md` (the agreed list of enforcers to build), `proofs.md` (what was proven, when, on what), `situations.md` (each part's situations, written before it is built, one test each), `renames.json` (the files the kit renamed in a project), `coverage.json` (how each rule is held: by a tool, by review, by the agents' conduct), `bin/harness.mjs` (the command line's entry, which checks the Node it runs on first), `lib/` (the command line's commands, the registry of agents and what each one gets, the composer (its rendering, the plan and apply with their three-way merge against the kit's record of its own text, the answers and the lock, its rules for paths, ignored files and whole-file writes), the rule coverage and each project's review checklist, the packs' setup and its enforcer files, the install, its refresh and uninstall, the scaffold, the audit, the promotion), `templates/` (what the scaffold and the setup write), `project/` (what each project receives: the checks, the guard, his choices' command, the task runner, the update notice, the git hooks, the kit's ESLint rules; the composer wires the guard into Claude Code and Codex), `test/` (`npm test`; ESLint is the kit's one dependency, for tests only: `npm ci` first), `proof/` (`npm run proof:setup`, the setup end to end, and `npm run proof:config-order`, which config file each tool takes, both with the network; `npm run proof:entry-skills`, the entry skills run only on his call, live on an agent). |
 | `.claude/skills/`, `.claude/agents/` | This repository's own Claude Code tools: the `set-handover`, `get-handover`, `recover` and `harness-review` skills and the `session-recovery` subagent (shipped to every project), and `harness-promote` (the kit's own). |
 | `.github/` | `main-gate.mjs`, what holds the kit's own `main` (`npm run ci` says its state). `public-copy.mjs` and `public-copy.json`, the public copy the workflows run on. `workflows/`, the kit's CI, each started there by hand for a change: `test.yml` (Linux on every Node line the kit allows), `test-windows.yml` and `test-macos.yml` (Windows and macOS, weekly too) and `proof-setup.yml` (the setup end to end, weekly too). |
-| `.agents/skills/` | The same handover skills for Codex and other agents; each follows its Claude procedure. |
+| `.agents/skills/` | The same handover skills and `recover` for Codex and other agents; each follows its Claude procedure (`recover` does the subagent's itself). |
 | `.context/` | Private and never committed (see "Private context"). |
 
 The rule files are sources: the prepare step composes them into each project's `AGENTS.md`.

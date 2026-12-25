@@ -92,7 +92,7 @@ describe('the registry of agents', () => {
       assert.equal(files['.claude/skills/playtest/SKILL.md'], skill, lead);
       assert.deepEqual(copies, { '.claude/skills/playtest/SKILL.md': '.agents/skills/playtest/SKILL.md' }, lead);
       assert.notEqual(files['.agents/skills/set-handover/SKILL.md'], files['.claude/skills/set-handover/SKILL.md'], 'a text for each folder');
-      assert.ok(files['.claude/skills/recover/SKILL.md'] && !files['.agents/skills/recover/SKILL.md'], "recover is Claude Code's alone");
+      assert.ok(files['.claude/skills/recover/read-session.mjs'] && files['.agents/skills/recover/SKILL.md'] && !files['.agents/skills/recover/read-session.mjs'], "recover's readers are Claude Code's alone; Codex's skill runs them");
     }
   });
 });

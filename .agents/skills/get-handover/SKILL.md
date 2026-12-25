@@ -8,8 +8,5 @@ description: Read .context/handover.md and re-orient to the in-flight state anot
 Follow the procedure in `.claude/skills/get-handover/SKILL.md` exactly. It is the one
 procedure every agent on this repository uses.
 
-Where it says to run `/recover` when the file is missing: that skill is Claude Code's. Tell the
-developer the handover is missing and ask how to proceed. If a Codex session left the work,
-offer to read its history with `node .claude/skills/recover/read-codex-session.mjs` (the newest
-session of this folder; `--cwd <folder>` for another, such as a worker's worktree; `--list` for
-all); if a Claude Code session left it, he can run `/recover` there.
+Where it says to run `/recover` when the file is missing: here it is `$recover`, Codex's own
+(`.agents/skills/recover/SKILL.md`), which reads a Claude Code or a Codex session's history.

@@ -5,6 +5,7 @@
 //
 //   node read-codex-session.mjs                  newest session of this folder
 //   node read-codex-session.mjs --cwd <folder>   newest session of another folder (a worktree)
+//   --below      the folder's sessions and those of every folder below it (a session opened in a subfolder)
 //   node read-codex-session.mjs --list           every session of the folder, newest first
 //   node read-codex-session.mjs --file <path>    one rollout, by its path
 //   --tail <n>   how many entries to print (default 60)
@@ -17,6 +18,8 @@
 // (a compaction carries the whole history it replaced), so the file is streamed and reduced to
 // the user's words, the agent's messages, each tool call with a clipped piece of its output,
 // compactions, aborted turns and the last usage-limit reading (whether a limit stopped it).
+// Every line it prints goes through the redactor beside it (`redact.mjs`), which masks secrets of
+// the forms it knows.
 // "Newest" is by the last event, and skips sub-agent sessions (Codex's auto-review runs as one in
 // the same folder); --list shows them, marked, and --file reads one.
 //
@@ -25,16 +28,17 @@
 import { closeSync, createReadStream, existsSync, openSync, readdirSync, readSync, realpathSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import readline from 'node:readline';
 import { pipeline } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import zlib from 'node:zlib';
+import { splitLines } from './lines.mjs';
+import { redact } from './redact.mjs';
 
 const NL = '\n';
 export const DEFAULT_TAIL = 60;
 const CLIP = { user: 4000, agent: 1500, thinking: 400, call: 300, output: 240 };
-const USAGE = 'Usage: node read-codex-session.mjs [--cwd <folder> | --file <path>] [--list] [--tail <n>]';
+const USAGE = 'Usage: node read-codex-session.mjs [--cwd <folder> [--below] | --file <path>] [--list] [--tail <n>]';
 
 /** `~/.codex`, or the folder `$CODEX_HOME` names. */
 export function codexHome(env = process.env) {
@@ -59,6 +63,13 @@ export function sameFolder(a, b, platform = process.platform) {
   return normalizeFolder(a, platform) === normalizeFolder(b, platform);
 }
 
+/** Is folder `a` the folder `b` or below it (R7)? */
+export function withinFolder(a, b, platform = process.platform) {
+  const inner = normalizeFolder(a, platform);
+  const outer = normalizeFolder(b, platform);
+  return inner === outer || inner.startsWith(outer.endsWith('/') ? outer : `${outer}/`);
+}
+
 /** A path given on the command line, made absolute; on Windows, Git Bash's /c/... reads as C:/... */
 export function resolvePath(given, platform = process.platform) {
   let p = String(given);
@@ -70,7 +81,9 @@ export function resolvePath(given, platform = process.platform) {
 
 /** `text`, its whitespace folded when `oneLine`, cut to `max` characters. */
 export function clip(text, max, oneLine = false) {
-  let t = String(text ?? '');
+  // Masked before it is cut, so a secret cut short is not printed in part.
+  // Only as much as can be printed is read, with room for a secret that crosses the cut.
+  let t = redact(String(text ?? '').slice(0, max * 2 + 512));
   if (oneLine) t = t.replace(/\s+/g, ' ');
   t = t.trim();
   return t.length > max ? t.slice(0, max) + '…' : t;
@@ -88,12 +101,15 @@ export function lines(file) {
     input = pipeline(source, zlib.createZstdDecompress(), () => {});
   }
   input.setEncoding('utf8');
-  const reader = readline.createInterface({ input, crlfDelay: Infinity });
-  reader.on('close', () => {
-    source.destroy();
-    input.destroy();
-  });
-  return reader;
+  // Split on "\n" alone: readline would also split a line on the U+2028 JSON leaves raw in a string.
+  const iterator = splitLines(input);
+  return {
+    [Symbol.asyncIterator]: () => iterator,
+    close: () => {
+      source.destroy();
+      input.destroy();
+    },
+  };
 }
 
 export function time(at) {
@@ -314,7 +330,7 @@ function subagentOf(meta) {
 }
 
 /** Every rollout whose session worked in `folder`, newest first (by its last event, or the file's last write when that is later). */
-export async function findSessions(folder, { home = codexHome(), platform = process.platform } = {}) {
+export async function findSessions(folder, { home = codexHome(), platform = process.platform, below = false } = {}) {
   const names = await threadNames(home);
   const found = [];
   // `codex archive` moves a rollout to archived_sessions/, flat and compressed; a session cut
@@ -325,10 +341,10 @@ export async function findSessions(folder, { home = codexHome(), platform = proc
   ];
   for (const { file, archived } of files) {
     const meta = await sessionMeta(file);
-    if (!meta?.cwd || !sameFolder(meta.cwd, folder, platform)) continue;
+    if (!meta?.cwd || !(below ? withinFolder : sameFolder)(meta.cwd, folder, platform)) continue;
     const id = meta.id ?? meta.session_id ?? null;
     const lastMs = Math.max(statSync(file).mtimeMs, lastEventMs(file) || 0);
-    found.push({ file, id, name: names.get(id) ?? null, startedAt: meta.timestamp ?? null, lastMs, archived, subagent: subagentOf(meta) });
+    found.push({ file, id, name: names.get(id) ?? null, startedAt: meta.timestamp ?? null, lastMs, archived, subagent: subagentOf(meta), folder: meta.cwd });
   }
   return found.sort((a, b) => b.lastMs - a.lastMs);
 }
@@ -405,6 +421,7 @@ async function main() {
     ({ values } = parseArgs({
       options: {
         cwd: { type: 'string' },
+        below: { type: 'boolean', default: false },
         file: { type: 'string' },
         list: { type: 'boolean', default: false },
         tail: { type: 'string', default: String(DEFAULT_TAIL) },
@@ -422,28 +439,28 @@ async function main() {
     if (!existsSync(file) || !statSync(file).isFile()) return fail(`No rollout file at ${file}.`);
     const session = await readSession(file, { tail });
     const names = await threadNames(home);
-    process.stdout.write(formatSession(session, names.get(session.meta?.id)));
+    process.stdout.write(redact(formatSession(session, names.get(session.meta?.id))));
     return;
   }
 
   const folder = values.cwd ? resolvePath(values.cwd) : process.cwd();
-  const sessions = await findSessions(folder, { home });
+  const sessions = await findSessions(folder, { home, below: values.below });
   if (typeof zlib.createZstdDecompress !== 'function') {
     process.stderr.write(`Node ${process.version} cannot read compressed (.jsonl.zst) rollouts; they were skipped (Node 22.15 or later can).${NL}`);
   }
   if (!sessions.length) {
-    return fail(`No Codex session worked in ${folder} (looked in ${path.join(home, 'sessions')} and ${path.join(home, 'archived_sessions')}).`);
+    return fail(`No Codex session worked in ${folder}${values.below ? ' or below it' : ''} (looked in ${path.join(home, 'sessions')} and ${path.join(home, 'archived_sessions')}).`);
   }
   if (values.list) {
     for (const s of sessions) {
       const when = new Date(s.lastMs).toISOString().slice(0, 16).replace('T', ' ');
       const marks = `${s.archived ? '(archived)  ' : ''}${s.subagent ? `(sub-agent: ${s.subagent})  ` : ''}`;
-      process.stdout.write(`- ${when} UTC  ${marks}${s.name ? `"${s.name}"  ` : ''}${s.file}${NL}`);
+      process.stdout.write(redact(`- ${when} UTC  ${marks}${s.name ? `"${s.name}"  ` : ''}${values.below ? `${s.folder}  ` : ''}${s.file}${NL}`));
     }
     return;
   }
   const chosen = mainSession(sessions);
-  process.stdout.write(formatSession(await readSession(chosen.file, { tail }), chosen.name));
+  process.stdout.write(redact(formatSession(await readSession(chosen.file, { tail }), chosen.name)));
 }
 
 function isMain() {

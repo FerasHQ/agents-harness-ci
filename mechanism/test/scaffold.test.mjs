@@ -81,7 +81,7 @@ test("a new project, start to finish: the check passes, and each agent's folder 
       }
     }
   }
-  assert.ok(!existsSync(path.join(root, '.agents', 'skills', 'recover')), "recover is Claude Code's alone");
+  assert.ok(!existsSync(path.join(root, '.agents', 'skills', 'recover', 'read-session.mjs')), "recover's readers are Claude Code's alone");
   for (const rel of KIT_SUBAGENTS) assert.ok(existsSync(path.join(root, ...rel.split('/'))), rel);
   assert.ok(existsSync(path.join(root, '.claude', 'skills', 'recover', 'read-codex-session.mjs')));
   appendFileSync(path.join(root, '.claude', 'skills', 'set-handover', 'SKILL.md'), '\nlocal change\n');

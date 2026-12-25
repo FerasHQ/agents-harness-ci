@@ -11,6 +11,10 @@ every agent on this repository uses; Codex reaches it through
 
 ## Steps
 
+0. Check where you run: `git rev-parse --show-prefix`. If it prints a path, the session started
+   below the project's root, where the project's hooks (the guard among them) do not run on Claude
+   Code and are not known to run on Codex: say that first, and that a session opened at the root
+   has them.
 1. Read `.context/handover.md`. If it does not exist, tell the developer: `No handover file.
    Run /recover to reconstruct state from session history.` and stop.
 2. Parse the frontmatter: `written_at`, `written_by`, `topic`.

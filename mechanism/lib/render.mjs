@@ -21,6 +21,7 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { agentId, AGENTS } from './agents.mjs';
 import { buildOutputs } from './compose.mjs';
@@ -49,6 +50,7 @@ export function render({ kitRoot, answers, projectRoot = null, profileText = nul
   const ignoreSection = gitignoreSection(answers?.envTemplate ?? '.env.example', ownLines(read('.gitignore')));
   const out = buildOutputs(kitRoot, answers, { projectRoot, profileText, withUnproven });
   const notes = [...out.notes];
+  const json = agentSettings(out.adapters, out.notices, agentId(out.inputs.settings.agents.lead), { withUnproven });
   let codex = null;
   if (out.codexMcp && projectRoot && !tracked.has('.mcp.json') && existsSync(at('.mcp.json'))) {
     // Codex's copy of MCP servers git does not track (C11): never read, the section left as it is.
@@ -60,7 +62,7 @@ export function render({ kitRoot, answers, projectRoot = null, profileText = nul
     files: out.files,
     copies: out.copies,
     block: out.block,
-    json: agentSettings(out.adapters, out.notices, agentId(out.inputs.settings.agents.lead), { withUnproven }),
+    json,
     sections: {
       '.gitignore': { begin: GITIGNORE_BEGIN, end: GITIGNORE_END, text: ignoreSection },
       '.codex/config.toml': codex,
@@ -89,6 +91,10 @@ function keptSection(configText) {
   return { begin: CODEX_MCP_BEGIN, end: CODEX_MCP_END, text: text.endsWith('\n') ? text : `${text}\n` };
 }
 
+/** Claude Code's folder of a project's sessions and memory: its absolute path, each character not a letter or a digit a dash. */
+export const claudeProjectDir = (root, home = os.homedir(), env = process.env) =>
+  path.join(env.CLAUDE_CONFIG_DIR || path.join(home, '.claude'), 'projects', path.resolve(root).replace(/[^a-zA-Z0-9]/g, '-'));
+
 /**
  * The kit's keys in each agent's settings file: the guard's hook entry, the update notice's when it
  * is on, and, for the lead, his choices': what holds told at
@@ -110,7 +116,9 @@ export function agentSettings(adapters, notices, lead = null, { withUnproven = f
       if (heard.length) hooks.UserPromptSubmit = heard;
       if (started.length) hooks.SessionStart = started;
     }
-    json[agent.guard.file] = Object.keys(hooks).length ? { hooks } : {};
+    // Its memory off where it takes part, as its guard, once that was proven (or for its proof).
+    const memory = adapters.includes(id) && agent.memory && (agent.memory.proven || withUnproven) ? agent.memory.settings : {};
+    json[agent.guard.file] = Object.keys(hooks).length ? { ...memory, hooks } : { ...memory };
   }
   return json;
 }

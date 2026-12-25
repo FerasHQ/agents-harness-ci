@@ -13,8 +13,9 @@ final message: keep it dense. Change nothing; this is read-only.
 
 ## Inputs (from your invocation prompt)
 
-- The session log directory (or a path to one JSONL file); or, for a Codex session, the folder
-  it worked in (or a path to one rollout)
+- The project root, whose sessions and its subfolders' to read (or a path to one JSONL file); or,
+  for a Codex session, the folder it worked in, and whether to take its subfolders' sessions too
+  (or a path to one rollout)
 - The working folder, whose git state to read
 - Depth N (default 50 conversation entries)
 - Optional: the path of the handover file
@@ -25,11 +26,12 @@ final message: keep it dense. Change nothing; this is read-only.
 1. **Read the history** with the reader script that ships with the `/recover` skill:
 
    ```bash
-   node "<working folder>/.claude/skills/recover/read-session.mjs" --dir "<directory>" --tail N
+   node "<working folder>/.claude/skills/recover/read-session.mjs" --root "<project root>" --tail N
    ```
 
-   (`--file "<path>"` instead of `--dir` when you were given a file.) It picks the newest
-   top-level log, skips the app's metadata and tool results, and prints the session's facts
+   (`--file "<path>"` instead of `--root` when you were given a file; `--list` names every
+   session of the root and below it, each with its folder.) It picks the newest log of the root
+   or of a folder below it, by the folder each log records, skips the app's metadata and tool results, and prints the session's facts
    (size, time span, the app's own record of the last prompt, whether a compact summary is in
    the log), the last typed prompts in full, and the last N conversation entries. Never read the
    raw JSONL yourself: most of its lines are metadata, one line can be several MB, and the Glob
@@ -42,8 +44,8 @@ final message: keep it dense. Change nothing; this is read-only.
    node "<working folder>/.claude/skills/recover/read-codex-session.mjs" --cwd "<Codex folder>" --tail N
    ```
 
-   (`--file "<path>"` instead of `--cwd` when you were given a rollout; `--list` lists the
-   folder's sessions, newest first.) It picks the folder's newest session, skipping Codex's
+   (`--file "<path>"` instead of `--cwd` when you were given a rollout; `--below` to take the
+   sessions of its subfolders too; `--list` lists them, newest first.) It picks the folder's newest session, skipping Codex's
    auto-review sub-sessions, and prints its facts (model, turns, whether the last turn never
    finished, the last usage-limit reading), the last thing the user typed in full, and the last
    N entries: messages, tool calls with a clipped piece of their output, compactions and aborted
@@ -109,4 +111,6 @@ Return ONLY this structure. No preamble, no epilogue.
 - Under 500 words in total.
 - Specific pointers (commit hashes, file paths), not vague prose.
 - Never invent state. Where the sources are silent, write "unclear from history".
-- No raw message dumps and no secret tool payloads. Synthesise.
+- No raw message dumps and no secret tool payloads. Synthesise. Both readers mask secrets of the
+  forms they know; one they do not know may still show: never repeat a key, token or password
+  you see in any source.

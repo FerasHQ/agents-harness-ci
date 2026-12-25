@@ -36,6 +36,7 @@ import { hasCommit, isAncestor, kitGit, materialize, rendererAt } from './versio
 import { REVIEW_FILE } from './coverage.mjs';
 import { withoutRetired } from './settings.mjs';
 import { agentId } from './agents.mjs';
+import { claudeProjectDir } from './render.mjs';
 
 /** Codex reads a chain of `AGENTS.md` files up to this many bytes and cuts the rest off silently. */
 export const SIZE_LIMIT = LIMIT;
@@ -217,6 +218,7 @@ export async function plan(kitRoot, start, { answers: given = null, allowDirty =
   planSeeds(ctx);
   noteUnsourcedSkills(ctx);
   planAnswers(ctx, answers, given, inFile, retired.notes.length > 0);
+  noteMemory(ctx, home);
   planRecord(ctx);
   planLock(ctx, { kit, answers, next, withUnproven, dirty: kit.dirty });
   if (ctx.missing.size)
@@ -819,6 +821,32 @@ function noteUnsourcedSkills(ctx) {
     if (existsSync(pointer) && isTracked(ctx.root, `.agents/skills/${entry.name}/SKILL.md`) && readFileSync(pointer, 'utf8').includes(OLD_POINTER)) continue;
     ctx.notes.push(`${CLAUDE_SKILLS}/${entry.name}/ is a skill with no source in .agents/skills/${entry.name}/: move it there, its one source for every agent; the next apply then writes Claude Code's copy from it.`);
   }
+}
+
+/**
+ * What Claude Code's auto memory being switched off leaves behind (R4): where this plan first writes it off (the kit's
+ * record never held the key, nor the project's settings) and the project's memory folder holds files, a note that
+ * counts them and says where what is true belongs. A project that took the key out, or set it back, hears nothing.
+ */
+function noteMemory(ctx, home) {
+  const file = '.claude/settings.json';
+  if (ctx.next.json?.[file]?.autoMemoryEnabled !== false) return;
+  if (Object.hasOwn(ctx.base?.json?.[file] ?? {}, 'autoMemoryEnabled')) return;
+  try {
+    const cur = ctx.read(file);
+    if (cur?.text && Object.hasOwn(JSON.parse(cur.text), 'autoMemoryEnabled')) return;
+  } catch {
+    // Not JSON: the plan says so on its own.
+  }
+  const dir = path.join(claudeProjectDir(ctx.root, home ?? undefined), 'memory');
+  let count = 0;
+  try {
+    count = readdirSync(dir).filter((name) => statSync(path.join(dir, name)).isFile()).length;
+  } catch {
+    return;
+  }
+  if (count)
+    ctx.notes.push(`${file}: Claude Code's auto memory is off in this project from this apply (autoMemoryEnabled: false), so it no longer reads its memory folder here, ${dir}, which holds ${count} file${count === 1 ? '' : 's'}: move what is still true into the project's records (AGENTS.md's own part, its docs, the private context), where every agent reads it. Setting it back is the project's to do.`);
 }
 
 /**

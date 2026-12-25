@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
- * The kit's update notice, at the start of a session: when the kit has moved past the version
- * this project holds, it says so, once, with the command that shows what would change. Written by
- * agents-harness into `.harness/notice.mjs`; Node and git only. Claude Code and Codex run it as a
- * SessionStart hook (`--agent claude|codex`).
+ * The kit's note at the start of a session (R1): when the kit has moved past the version this
+ * project holds, it says so, with the command that shows what would change; and what the lead needs
+ * to go on: the handover's age, author, topic and next step, a clone whose kit hooks are not wired,
+ * a git too old for them. Written by agents-harness into `.harness/notice.mjs`; Node and git only.
+ * Claude Code and Codex run it as a SessionStart hook (`--agent claude|codex`); after a compact or a
+ * clear (Claude Code's `source`) it says the rest, not the update.
  *
  * It never blocks and never fails a session: no lock, no network, a slow remote (5 seconds) or any
  * error means silence. It asks the remote at most once a day (the answer is kept in
@@ -135,23 +137,113 @@ export function check(root, { agent = 'claude', home = os.homedir(), now = Date.
   return noticeText(kit, latest, agent);
 }
 
-function main() {
+/** The handover's author, time, topic and the first line of its next step, or null where there is none. */
+export function handoverOf(root) {
+  const file = path.join(root, '.context', 'handover.md');
+  let text;
+  try {
+    text = readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+  } catch {
+    // None, or none to read (a folder by that name): nothing to say of it.
+    return null;
+  }
+  const front = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';
+  // A value as YAML writes it, quoted or not.
+  const field = (name) => new RegExp(`^${name}:[ \\t]*(.+)$`, 'm').exec(front)?.[1]?.trim().replace(/^(["'])(.*)\1$/, '$2') || null;
+  // The section's lines up to the next heading, its first line that is no heading.
+  const section = /^## What's next[ \t]*\n([\s\S]*?)(?=^#{1,2} |(?![\s\S]))/m.exec(text)?.[1] ?? '';
+  const next = section.split('\n').map((line) => line.trim()).find((line) => line && !line.startsWith('#') && !line.startsWith('```')) ?? null;
+  return { writtenAt: field('written_at'), writtenBy: field('written_by'), topic: field('topic'), next: next && next.replace(/^(\d+[.)]|[-*])\s+/, '').replace(/[.\s]+$/, '') };
+}
+
+/** A span in words: minutes, hours or days. */
+export function ageOf(ms) {
+  const minutes = Math.max(0, Math.round(ms / 60000));
+  if (minutes < 90) return `${minutes} minute${minutes === 1 ? '' : 's'}`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours} hours`;
+  return `${Math.round(hours / 24)} days`;
+}
+
+const clipped = (text, max) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+/** The git this machine runs, as `[major, minor]`, or null when it cannot say. */
+export function gitVersionOf(run = git) {
+  try {
+    const m = /(\d+)\.(\d+)/.exec(run(['--version']));
+    return m ? [Number(m[1]), Number(m[2])] : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The note's lines for the lead of the project at `root` (R1): its handover, its kit hooks' wiring,
+ * its git. None for a worker, whose brief is its state. `hooks`: the wiring as `hooks.mjs` reads it
+ * (`{ wired }`, or null outside a work tree); `waived`: whether the project waived the kit's hooks.
+ */
+export function noteLines(root, { now = Date.now(), version = null, hooks = null, waived = false } = {}) {
+  if (existsSync(path.join(root, '.harness', 'run.json'))) return [];
+  const lines = [];
+  const handover = handoverOf(root);
+  if (handover) {
+    const at = Date.parse(handover.writtenAt ?? '');
+    const when = Number.isNaN(at) ? 'at a time it does not say' : `${ageOf(now - at)} ago`;
+    const by = handover.writtenBy ? ` by ${handover.writtenBy}` : '';
+    const topic = handover.topic ? `, on "${handover.topic}"` : '';
+    const next = handover.next ? `; its next step: ${clipped(handover.next, 240)}` : '';
+    const old = Number.isNaN(at) || now - at > 24 * 60 * 60 * 1000 ? ' It is more than a day old, or its time is unreadable: check it against git status before acting on it.' : '';
+    lines.push(`The handover (.context/handover.md) was written ${when}${by}${topic}${next}.${old}`);
+  }
+  if (hooks && hooks.wired === false && !waived) lines.push("This clone's git hooks are not wired, so nothing checks a commit or a push here: node .harness/hooks.mjs install.");
+  if (version && (version[0] < 2 || (version[0] === 2 && version[1] < 54)))
+    lines.push(`git ${version.join('.')} is older than 2.54, which runs no hook set in git's settings: where the kit's hooks stand beside another's, they do not run. Update git.`);
+  return lines;
+}
+
+/** What a hook was handed on its input: Claude Code's `source` (startup, resume, clear, compact), or nothing. */
+function sourceOf() {
+  try {
+    if (process.stdin.isTTY) return null;
+    return JSON.parse(readFileSync(0, 'utf8') || '{}').source ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function main() {
   const at = process.argv.indexOf('--agent');
   const agent = at >= 0 ? String(process.argv[at + 1] ?? 'claude') : 'claude';
-  let text = null;
+  const source = sourceOf();
+  let root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
   try {
-    let root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
-    try {
-      root = git(['rev-parse', '--show-toplevel'], root) || root;
-    } catch {
-      // Not a repository: the folder itself.
-    }
-    text = check(root, { agent });
+    root = git(['rev-parse', '--show-toplevel'], root) || root;
   } catch {
-    text = null;
+    // Not a repository: the folder itself.
   }
-  if (!text) return;
-  process.stdout.write(JSON.stringify({ systemMessage: text, hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: `${text} Tell him this in one line at the start of your first reply.` } }));
+  // A worker's brief is all it is told: neither the lead's state nor the kit's update.
+  if (existsSync(path.join(root, '.harness', 'run.json'))) return;
+  let text = null;
+  // The update only as a session starts: after a compact or a clear, the rest.
+  if (!['clear', 'compact'].includes(source)) {
+    try {
+      text = check(root, { agent });
+    } catch {
+      text = null;
+    }
+  }
+  let lines = [];
+  try {
+    const { hookState, waivesHooks } = await import('./hooks.mjs');
+    lines = noteLines(root, { version: gitVersionOf(), hooks: hookState(root), waived: waivesHooks(root) });
+  } catch {
+    lines = [];
+  }
+  if (!text && !lines.length) return;
+  // He sees what he may act on; the agent is told all of it.
+  const seen = [text, ...lines.filter((line) => !line.startsWith('The handover'))].filter(Boolean).join(' ');
+  const told = [text ? `${text} Tell him this in one line at the start of your first reply.` : null, ...lines].filter(Boolean).join('\n');
+  process.stdout.write(JSON.stringify({ ...(seen ? { systemMessage: seen } : {}), hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: told } }));
 }
 
 /** Whether this file runs as the command itself, its path compared as the file system resolves it (a linked folder on the way). */
@@ -163,4 +255,4 @@ function runAsItself(url) {
   }
 }
 
-if (process.argv[1] && runAsItself(import.meta.url)) main();
+if (process.argv[1] && runAsItself(import.meta.url)) main().catch(() => {});

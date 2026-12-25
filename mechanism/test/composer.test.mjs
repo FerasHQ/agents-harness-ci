@@ -471,7 +471,7 @@ test("C8: the same lines changed by both are a conflict, shown with the three te
   assert.match(listed, /read-session\.mjs: 1 conflict\(s\) between the project's text and the kit's\. A program reads this file, so no conflict markers are written into it: the kit's other changes are taken, the project's lines are kept where the two conflict, and the kit's lines below are not taken/);
   assert.match(listed, /\|\|\|\|\|\|\| kit v1\.0\.0[\s\S]*Read-only, always\./, 'the hunk with the three texts');
   assert.doesNotMatch(listed, /--width/, 'the change that does not conflict is taken, not listed');
-  assert.match(shown, /^\+const width = Number\(opt\('--width', 400\)\);$/m, 'and shown in the diff');
+  assert.match(shown, /^\+\s*const width = Number\(opt\('--width', 400\)\);$/m, 'and shown in the diff');
   const r = cli(kit, root, 'apply', '.', p.id);
   assert.equal(r.status, 1, 'apply exits non-zero');
   assert.match(r.stdout, /Conflicts: markers written into a Markdown file; any other file took the kit's other changes and kept the project's lines where the two conflict/);
@@ -909,12 +909,12 @@ test("C22: a project skill's one source is .agents/skills/<name>/, whoever leads
   for (const answers of [lead('Claude Code'), lead('Codex')]) {
     const root = await prepared(kit, { answers, files: { '.agents/skills/playtest/SKILL.md': skill, '.agents/skills/playtest/run.mjs': 'export const run = () => 1;\n' } });
     for (const rel of ['SKILL.md', 'run.mjs']) assert.equal(read(root, `.claude/skills/playtest/${rel}`), read(root, `.agents/skills/playtest/${rel}`), rel);
-    // The kit's own skills: each agent's folder its own text, recover Claude Code's alone.
-    for (const name of ['set-handover', 'get-handover', 'harness-review']) {
+    // The kit's own skills: each agent's folder its own text, recover's readers Claude Code's alone.
+    for (const name of ['set-handover', 'get-handover', 'harness-review', 'recover']) {
       assert.equal(read(root, `.claude/skills/${name}/SKILL.md`), kitText('.claude/skills', name), name);
       assert.equal(read(root, `.agents/skills/${name}/SKILL.md`), kitText('.agents/skills', name), name);
     }
-    assert.ok(existsSync(file(root, '.claude/skills/recover/SKILL.md')) && !existsSync(file(root, '.agents/skills/recover')));
+    assert.ok(existsSync(file(root, '.claude/skills/recover/read-session.mjs')) && !existsSync(file(root, '.agents/skills/recover/read-session.mjs')));
     // The source changes: the copy follows.
     writeFileSync(file(root, '.agents/skills/playtest/SKILL.md'), skill.replace('The steps.', 'The steps, revised.'));
     commitAll(root);
