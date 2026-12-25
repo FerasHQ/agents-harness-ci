@@ -28,6 +28,18 @@ import { cacheLatest, latestRelease as noticeRelease } from '../project/notice.m
 import { compose } from './composed.mjs';
 import { jam, UNJAMMABLE } from './jam.mjs';
 
+/** A process number no process holds as it is chosen: high, where systems seldom hand one out, and checked free. */
+function unusedPid() {
+  for (let pid = 4_000_000; pid > 3_000_000; pid -= 4) {
+    try {
+      process.kill(pid, 0);
+    } catch (error) {
+      if (error.code === 'ESRCH') return String(pid);
+    }
+  }
+  throw new Error('No free process number found.');
+}
+
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const base = mkdtempSync(path.join(os.tmpdir(), 'install-test-'));
 after(() => rmSync(base, { recursive: true, force: true }));
@@ -1449,7 +1461,10 @@ test('I14: when the refresh cannot reach the kit it says why (no network over HT
   const ours = path.join(kit, '.git', 'harness-refresh.lock');
   writeFileSync(ours, `${process.pid}\n`);
   assert.throws(() => refreshed(kit, h, { wait: 300 }), (e) => /another refresh of the kit is running/.test(e.message) && e.message.includes(posix(ours)));
-  const gone = spawnSync(process.execPath, ['-e', 'console.log(process.pid)'], { encoding: 'utf8' }).stdout.trim();
+  // A stopped refresh's process number: one no process holds now. Never one just freed, which Windows gives the next
+  // process at once, so that its ticket would be a live process's, and, when the system cannot say when that started,
+  // rightly kept.
+  const gone = unusedPid();
   writeFileSync(ours, `${gone}\n`);
   refreshed(kit, h, { wait: 300 });
   assert.ok(!existsSync(ours), 'a lock left by a refresh that stopped is cleared, and its own let go');
