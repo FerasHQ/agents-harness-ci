@@ -7,7 +7,7 @@
 import './isolate.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
@@ -164,7 +164,8 @@ test("R4: Claude Code's auto memory is off in every project, the project's to ch
   const home = tmp('continuity-home-');
   const adopted = tmp('continuity-adopted-');
   git(adopted, 'init', '-q', '-b', 'dev');
-  const memory = path.join(claudeProjectDir(adopted, home), 'memory');
+  // The plan reads the project at its real path, as git names it (a temp folder may come by a short name, RUNNER~1).
+  const memory = path.join(claudeProjectDir(realpathSync.native(adopted), home), 'memory');
   mkdirSync(memory, { recursive: true });
   for (const name of ['MEMORY.md', 'a-fact.md']) writeFileSync(path.join(memory, name), 'x');
   const first = await compose(adopted, { settings: { replies: { language: 'message', arabic: true } }, packs: [] }, { home });
@@ -182,7 +183,7 @@ test("R4: Claude Code's auto memory is off in every project, the project's to ch
   git(held, 'init', '-q', '-b', 'dev');
   mkdirSync(path.join(held, '.claude'), { recursive: true });
   writeFileSync(path.join(held, '.claude', 'settings.json'), '{ "autoMemoryEnabled": true }\n');
-  const heldMemory = path.join(claudeProjectDir(held, home), 'memory');
+  const heldMemory = path.join(claudeProjectDir(realpathSync.native(held), home), 'memory');
   mkdirSync(heldMemory, { recursive: true });
   writeFileSync(path.join(heldMemory, 'MEMORY.md'), 'x');
   const adoption = await compose(held, { settings: { replies: { language: 'message', arabic: true } }, packs: [] }, { home });
