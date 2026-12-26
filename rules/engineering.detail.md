@@ -32,4 +32,4 @@
   after the project's packages or areas.
 - **Before proposing a commit, report the checklist:** the files touched; the side effects
   traced; the dev server boots clean; the runtime path verified; the gates pass. Only then
-  propose the commit.
+  commit, where his go named it, or propose it.

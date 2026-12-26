@@ -1,7 +1,7 @@
 # Project settings
 
 > The choices that differ from project to project, so they cannot be one rule. The prepare step
-> asks for each, records the answers in the project's `.harness/lock.json`, and renders them
+> asks for each, records the answers in the project's `.harness/answers.json`, and renders them
 > into the project's `AGENTS.md` as plain sentences. Agreed with the developer on 2026-11-10
 > (the ninth, Agents, with group 9; the tenth, Digits, after the rescan).
 
@@ -33,7 +33,7 @@
   written, describe the end state in the conversation and wait for the approval word the
   project names.
 - **Owner of the outcome.** Who decides what changes what they get, pay, promise or risk (see
-  "Decide what is ours to decide"). Names and details live in the private context folder,
+  "Decide what is ours"). Names and details live in the private context folder,
   never in the rendered settings.
 - **Where agents act.** Remote servers are never touched unless a round grants it.
 - **Branches.** The setting names the working line (where the lead integrates, e.g. `dev`)
@@ -72,8 +72,8 @@
   "Defaults are his to change"). The agent proposes them after reading what each line deploys
   (its CI, its host) and what stands behind it (users, a hosted database).
 - **Locked decisions.** The exception named in "The outcome outranks decisions".
-- **Standing constraints.** A constraint he states once holds until he lifts it, and is
-  recorded here.
+- **Standing constraints.** A constraint he states once holds until he lifts it, kept in the
+  project's part of `AGENTS.md`, as the rest of his word.
 - **Agents.** Who leads and who works (see "Lead and worker" in `rules/agents.md`). A single
   agent is the lead and may use its own subagents as workers. Any agent may be named; the kit's
   registry of agents (`mechanism/lib/agents.mjs`) says what each one gets, and `agents` prints it
@@ -91,7 +91,7 @@
 
 ```
 ## Project settings
-- Replies: in the language of his message; Arabic replies follow the Arabic language pack.
+- Replies: in the language of his message (technical terms do not count); an explicit request ("answer in Arabic") holds for the rest of the session. Files, instructions, briefs and prompts are in English; a draft for someone else is in its reader's language; a study document he asks for is in the language he asks for. Arabic replies follow the Arabic language pack.
 - Approval: a go covers the round, and the outward acts it names.
 - Owner of the outcome: the developer (his own product).
 - Agents act in this repository only; never on remote servers unless a round grants it.
@@ -99,7 +99,7 @@
 - Outward acts: what passes on his word, takes his button or is refused is told as each session starts; `node .harness/choices.mjs` says and changes it.
 - Locked decisions: none.
 - Project roles: game designer.
-- Standing constraints: none.
+- Standing constraints: none. A constraint he states once holds until he lifts it, kept in the project's part of this file.
 - Agents: Claude Code leads; Codex works.
 - Digits: Latin digits in every locale; Arabic-Indic input is normalised.
 ```

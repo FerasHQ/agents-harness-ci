@@ -12,7 +12,9 @@
     "rules/stacks/": "review",
     "rules/packs.md": "kit",
     "rules/settings.md": "kit",
-    "rules/models.md": "conduct"
+    "rules/models.md": "conduct",
+    "rules/tools.md": "conduct",
+    "rules/limits.md": "conduct"
   },
   "tools": {
     "rules/stacks/vite-ts/client.md": {
@@ -34,7 +36,7 @@
       "Outward and irreversible acts only on his word,": "the guard holds each outward act it knows at the project's level for it (his word, his button, or refused) and refuses the irreversible ones; that his button comes last in the round, review",
       "Defaults are his to change:": "`.harness/choices.mjs` makes the change, the guard asking his yes for what widens; that the agent changes them rather than send him to the kit, review",
       "Strict, whatever was permitted:": "no level touches a check or a gate; that a permission is never read as leave to do worse work, review",
-      "Secrets stay secret:": "the project's check refuses a tracked env file other than the template",
+      "Secrets stay secret:": "the project's check refuses a tracked env file other than the template; the guard refuses an agent's read or write of an env file (`env-files`) until he lifts it",
       "The agents' tools are chosen for what the project needs:": "the project's check refuses an agent tool with no row in docs/agents/tools.md, and an MCP server a launcher starts without an exact version"
     },
     "rules/engineering.md": {

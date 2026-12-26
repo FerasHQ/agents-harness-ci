@@ -24,12 +24,12 @@
 
 ## How each agent takes them
 
-Measured on 2026-11-16, Windows 11, as each version's own help and runs show; re-measured when a
-version changes.
+Measured on 2026-11-16 (Claude Code again on 2026-12-25), Windows 11, as each version's own help
+and runs show; re-measured when a version changes.
 
-- **Claude Code 2.1.220:** the session's model menu, or `claude --model <name>` and
-  `--effort low|medium|high|xhigh|max`. Run headless (`claude -p`) without `--model`, it used
-  `claude-sonnet-5`.
+- **Claude Code 2.1.346:** the session's model menu, or `claude --model <name>` and
+  `--effort low|medium|high|xhigh|max`. Run headless (`claude -p`) without `--model` or a
+  setting that names one, it starts on `claude-opus-5-5` (as its start reports).
 - **Codex CLI 0.167.0:** `codex -m <model>` and `-c model_reasoning_effort="<level>"` (the task
   runner takes `low`, `medium`, `high`, `xhigh`). Run without either, it used `gpt-6-astra` at
   `high`.
@@ -41,6 +41,6 @@ version changes.
 | Work | Agent and model | Effort |
 | --- | --- | --- |
 | Leading: design, reviews, live proofs | Claude Code, Opus 5.5 | xhigh |
-| A worker's whole task in its worktree | Codex, its default model | its default |
-| A worker's whole task in its worktree | Claude Code, its headless default (Sonnet 5) | its default |
+| A worker's whole task in its worktree | Codex, set on the task (`gpt-6-astra` worked) | set on the task (`high` worked) |
+| A worker's whole task in its worktree | Claude Code, set on the task (Sonnet 5 worked) | set on the task |
 | Reading or searching wide for the lead, its findings checked | Claude Code subagents, the session's model | the session's |

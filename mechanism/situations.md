@@ -1008,3 +1008,35 @@ redactor knows forms, not secrets: a password written in plain words, a value of
 secret's, or a secret of digits alone passes; what a model makes of the start note is its conduct; the note waits for
 its input to close, as the guard does, so run by hand with an input left open it waits for the hook's time. A root
 given through a link (a junction) finds the sessions opened through it, not those opened through its real path.
+
+## The rule book and the procedures (phase 1, step 6)
+
+The text an agent works by, and the steps that prepare, adopt and update a project. It serves goals 1, 2 and 9.
+Measured on 2026-12-25 before this step: the largest composition (Next.js, Supabase, Web UI, Web i18n, Storage, 3D,
+landing pages) left 1 byte of the room Codex reads less the project's own reserve; none of `FOUNDATION.md`'s known
+limits was in the rule book; an audit of the procedures found commands that fail as written. On his word (2026-12-25),
+the plan's "a contradiction is fixed in the kit, never worked around in the project" gives way to his view of
+2026-12-13: the project's work is the project's.
+
+- **B1.** Every project's rule book fits the room Codex reads, with room to spare: what an agent needs only at a moment
+  is read on demand, by the index; every pack's area file is cited in its pack's block, so the index names its decision
+  guides and versions in one line, not each file; the largest composition leaves at least 768 bytes.
+- **B2.** An agent that meets two rules that contradict never chooses between them silently: it quotes both to him,
+  does only what neither forbids until he answers, and his answer is recorded in the project's own part of the rule
+  book; where a rule of the kit's is wrong, it says so, so the kit can be fixed too.
+- **B3.** The kit's known limits are written where every agent reads them: a file every project gets, read on demand,
+  named in the index.
+- **B4.** The rule book says what the kit does, and once: env files are refused to agents until he lifts it; each fact
+  in one place (the accessibility standard; a worker's commit and push); no rule cites a title or file that does not
+  exist; each setting says how it changes.
+- **B5.** Every command, option and file a procedure names exists as the command line has it (a test reads the
+  procedures against the command line's table); a command given a JSON value is written in a form Windows PowerShell
+  5.1 hands over whole; an answer of the wrong shape is refused, saying which.
+- **B6.** The procedures for a project with no pack, new, adopted and updated, run end to end as written, each step's
+  command succeeding where the procedure says it does; a step that needs what only a pack brings says so, instead of
+  failing.
+- **B7.** In a project whose agents act on his machine too (`act: repository-and-machine`), the lead writes, moves and
+  deletes outside the project's folder on his word (`outside`); the agents' own tools on his machine stay refused, as
+  the kit installs none there.
+- **B8.** An independent review of the composed core rule book, for each combination of the settings, finds no
+  contradiction left; what it found, and what became of each, is recorded.

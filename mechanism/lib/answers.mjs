@@ -245,10 +245,15 @@ export function withAnswer(answers, key, value) {
 }
 
 /** A value given on the command line: JSON when it reads as JSON, else the text itself. */
+/** How a JSON value reaches a command whole from Windows PowerShell 5.1, which strips the double quotes inside an argument (B5). */
+export const JSON_IN_POWERSHELL = "in Windows PowerShell 5.1 a JSON value goes in single quotes, each double quote inside written \\\": '{\\\"web\\\":5173}'";
+
 export function parseValue(text) {
   try {
     return JSON.parse(text);
   } catch {
+    // An object or a list that is not JSON was most likely stripped of its quotes on the way: text is no answer for it.
+    if (/^\s*[[{]/.test(String(text))) throw new Error(`"${text}" is not JSON: ${JSON_IN_POWERSHELL}. Nothing was written.`);
     return text;
   }
 }

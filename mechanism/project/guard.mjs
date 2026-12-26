@@ -537,6 +537,8 @@ export function levelOf(levels, act, lines) {
   if (levels?.buttons?.includes(act)) return 'button';
   if (levels?.grants?.includes(act)) return 'word';
   if (widerAct(act)) return levelOf(levels, widerAct(act), lines);
+  // A project whose agents act on his machine too writes outside its folder on his word; the agents' own tools stay refused.
+  if (act === 'outside' && lines?.machine) return 'word';
   if (Object.hasOwn(NEVER, act)) return 'refused';
   if (act.startsWith('cmd:')) return 'word';
   if (act === 'push' || act === 'delete-merged') return lines?.working ? 'word' : 'refused';
@@ -646,7 +648,8 @@ function composedCopy(root) {
   }
 }
 
-const linesOf = (config) => ({ working: config.working ?? null, release: Array.isArray(config.release) ? config.release : [] });
+/** The project's lines, and whether its agents act on his machine too (`act: repository-and-machine`, B7). */
+const linesOf = (config) => ({ working: config.working ?? null, release: Array.isArray(config.release) ? config.release : [], machine: config.machine === true });
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 /** A file replaced whole; a moment's hold on it (another process reading it, on Windows) is waited out, then given up loudly. */
@@ -2475,7 +2478,7 @@ export function context(cwd, { agent = 'unknown', mode = null } = {}) {
     branch,
     agent,
     mode,
-    lines: { working: config.working ?? null, release: config.release ?? [] },
+    lines: linesOf(config),
     lead: config.lead ?? null,
     levels,
     anchor,

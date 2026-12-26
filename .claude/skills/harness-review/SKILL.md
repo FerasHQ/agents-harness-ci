@@ -26,9 +26,9 @@ reads it.
    rule files; another agent's mark is a claim, so check every deviation it reports, and a sample
    of its `ok`s, before you take them.
 4. **Report to the developer:** deviations first, each with its rule, place and fix; then the
-   counts (ok, deviation, n/a, open). Every deviation is fixed, at its root, on his word (the
-   adoption method in the kit's `mechanism/adopt.md`: a wrong rule is fixed in the kit first; a
-   waiver only for a measured necessity, with its reason and its exit, on his word).
+   counts (ok, deviation, n/a, open). Every deviation is fixed, at its root, on his word (a rule of
+   the kit's that is wrong is said so, so the kit can be fixed too; a waiver only for a measured
+   necessity, with its reason and its end, on his word).
 5. **Make it hold:** for each deviation a tool could catch (a lint rule, a check, a hook, a
    test), propose that tool with the fix, so the next review finds it already held. A tool that
    would serve every project is a lesson for the kit: name it in the report.

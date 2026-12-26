@@ -40,7 +40,7 @@ const PLAN_OPTIONS = {
  * Every command: its arguments (`<required>`, `[optional]`), its options, and why it exists, in
  * one sentence. The parser, the help and the refusals all read this table.
  */
-const COMMANDS = {
+export const COMMANDS = {
   install: { group: 'On a machine', args: [], options: { '--channel': { value: 'main|release', why: 'every change pushed to the kit (main, the default, asked of no one), or its releases only; a rerun keeps it' }, '--profile': { value: 'default|own', why: "the kit's default profile (your own, if any, kept beside it), or one's own written from a few questions" } }, why: "checks the tools, shows what it will write, asks for the profile alone, then writes the entry skills and marks the kit's clone at ~/.harness/kit as its cache; nothing else on the machine" },
   uninstall: { group: 'On a machine', args: [], options: { '--yes': { why: 'remove what it shows without asking: with no terminal, nothing goes without it' }, '--with-profile': { why: 'remove your own profile too, which it keeps otherwise' } }, why: 'shows what the install made (the entry skills, the cache, its record), then removes it on your word, leaving the machine as it was' },
   profile: { group: 'On a machine', args: ['[show|path|default]'], options: {}, why: 'shows, edits or resets the profile this machine composes into its projects' },

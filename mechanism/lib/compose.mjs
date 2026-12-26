@@ -191,6 +191,11 @@ export function resolveInputs(inputs, packs, locals = {}) {
   const known = ['settings', 'software', 'code', 'nonCode', 'packs', 'envTemplate', 'waive', 'stack', 'profile', 'own'];
   const unknown = Object.keys(inputs ?? {}).filter((k) => !known.includes(k));
   if (unknown.length) throw new Error(`Unknown input: ${unknown.join(', ')}.`);
+  // Each of the right shape before anything is read of it (B5).
+  for (const key of ['packs', 'nonCode', 'code'])
+    if (inputs[key] !== undefined && inputs[key] !== null && !Array.isArray(inputs[key])) throw new Error(`Input "${key}" must be a list ([...]).`);
+  if (inputs.settings !== undefined && (inputs.settings === null || typeof inputs.settings !== 'object' || Array.isArray(inputs.settings)))
+    throw new Error('Input "settings" must be an object ({...}).');
   // Each message names the field and what it may hold, never the value given (C46).
   const nonCode = (inputs.nonCode ?? []).map((n, i) => {
     if (!Object.hasOwn(NON_CODE, n?.id)) throw new Error(`The answers: nonCode[${i}].id names no non-code pack the kit holds (${Object.keys(NON_CODE).join(', ')}).`);
@@ -222,8 +227,12 @@ export function resolveInputs(inputs, packs, locals = {}) {
     throw new Error('Input "stack" must name the record of how the stack was chosen, as a path in the project.');
   const software = inputs.software ?? stack.length > 0;
   if (typeof software !== 'boolean') throw new Error('Input "software" must be true or false.');
+  const settings = resolveSettings(withoutRetired(inputs.settings ?? {}).settings);
+  // The machine-operations pack's work is on his machine: a project whose agents act in the repository only cannot hold it.
+  if (nonCode.some((n) => n.id === 'machine-ops') && settings.act !== 'repository-and-machine')
+    throw new Error('The answers: the machine-ops pack works on his machine; set "settings.act" to "repository-and-machine" with it.');
   return {
-    settings: resolveSettings(withoutRetired(inputs.settings ?? {}).settings),
+    settings,
     software,
     code: inputs.code ?? null,
     nonCode,
@@ -500,6 +509,10 @@ export function buildOutputs(kitRoot, rawInputs, { withUnproven = false, project
     'machine-ops.detail.md': at('machine-ops.detail.md'),
     'models.md': at('models.md'),
     'rules/models.md': at('models.md'),
+    'tools.md': at('tools.md'),
+    'rules/tools.md': at('tools.md'),
+    'limits.md': at('limits.md'),
+    'rules/limits.md': at('limits.md'),
   };
 
   sections.push(section(read(kitRoot, 'core.md'), generalRefs, 'rules/core.md'));
@@ -515,8 +528,11 @@ export function buildOutputs(kitRoot, rawInputs, { withUnproven = false, project
   // Stack packs first in the files (the engineering details take their paths), last in the block.
   const packSections = [];
   const codePaths = [];
+  // The packs that hold decision guides and versions: one line of the index names them all (B1).
+  const guided = { 'decision-guides': [], versions: [] };
   for (const { id, roots, local } of inputs.packs) {
     const pack = local ? locals[id] : packs[id];
+    let blockText = '';
     const refs = {};
     for (const name of Object.keys(pack.files)) refs[name] = at(`${id}.${name}`);
     const names = [];
@@ -535,6 +551,7 @@ export function buildOutputs(kitRoot, rawInputs, { withUnproven = false, project
           block = [title, '', `Applies to ${where}; the paths in this pack are relative to ${each}.`, ...rest].join('\n');
         }
         packSections.push(block);
+        blockText = block;
         continue;
       }
       let paths = null;
@@ -548,13 +565,27 @@ export function buildOutputs(kitRoot, rawInputs, { withUnproven = false, project
       if (paths) files[`${CLAUDE_RULES_DIR}/${out}`] = files[at(out)];
       names.push(name.replace(/\.md$/, ''));
     }
-    index.push(`- ${pack.title}, \`${RULES_DIR}/${id}.<name>.md\` for: ${names.join(', ')}.`);
+    // An area file its block cites is found there; one it does not is named here.
+    for (const kind of Object.keys(guided)) if (names.includes(kind)) guided[kind].push(id);
+    const uncited = names.filter((name) => !Object.hasOwn(guided, name) && !blockText.includes(`${id}.${name}.md`));
+    if (uncited.length) index.push(`- ${pack.title}, \`${RULES_DIR}/${id}.<name>.md\` for: ${uncited.join(', ')}.`);
+  }
+  const withGuides = [...new Set([...guided['decision-guides'], ...guided.versions])];
+  if (withGuides.length) {
+    const each = withGuides.map((id) => (guided['decision-guides'].includes(id) && guided.versions.includes(id) ? id : `${id} (${guided.versions.includes(id) ? 'versions' : 'decision guides'} only)`));
+    index.push(`- Each pack's decision guides and versions, \`${RULES_DIR}/<pack>.decision-guides.md\` and \`<pack>.versions.md\`: ${each.join(', ')}.`);
   }
 
   // The model guide, read on demand, in every project.
   where['rules/models.md'] = at('models.md');
   files[at('models.md')] = onDemand(read(kitRoot, 'models.md'), generalRefs, [], 'rules/models.md');
   index.push(`- The model guide, read when recommending a model or an effort: \`${at('models.md')}\`.`);
+  // How the agents' tools are found and weighed, cited where the rule names it; the kit's known limits (B3).
+  where['rules/tools.md'] = at('tools.md');
+  files[at('tools.md')] = onDemand(read(kitRoot, 'tools.md'), generalRefs, [], 'rules/tools.md');
+  where['rules/limits.md'] = at('limits.md');
+  files[at('limits.md')] = onDemand(read(kitRoot, 'limits.md'), generalRefs, [], 'rules/limits.md');
+  index.push(`- The kit's known limits, read before relying on the guard, a hook or a sandbox: \`${at('limits.md')}\`.`);
 
   if (inputs.software) {
     sections.push(section(read(kitRoot, 'engineering.md'), generalRefs, 'rules/engineering.md'));
@@ -609,6 +640,8 @@ export function buildOutputs(kitRoot, rawInputs, { withUnproven = false, project
   const branches = inputs.settings.branches;
   const { agents, grants, buttons, refused } = inputs.settings;
   const lines = { working: branches?.working ?? null, release: branches?.release ?? [], lead: agentId(agents.lead), grants, buttons, refused, packs: inputs.packs.map((p) => p.id) };
+  // Its agents act on his machine too: the guard lets the lead write outside the folder on his word (B7).
+  if (inputs.settings.act === 'repository-and-machine') lines.machine = true;
   files[GUARD_LINES] = JSON.stringify(lines, null, 2) + '\n';
   const grantNotes = [];
   if (projectRoot && ['grants', 'buttons', 'refused'].every((key) => rawInputs.settings?.[key] === undefined) && grantless(projectRoot)) {

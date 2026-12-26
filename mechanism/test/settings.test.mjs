@@ -50,7 +50,7 @@ test('every non-default value renders its own sentence', () => {
   assert.match(text, /wait for his word "approved"/);
   assert.match(text, /Owner of the outcome: a client; .* never here\./);
   assert.match(text, /in this repository and on his machine/);
-  assert.match(text, /Branches: none; this project does not use git\./);
+  assert.match(text, /Branches: none; this project does not use git: the rules on commits, branches, pushes, worktrees and the commit gate do not apply, the handover is read against the files, and one agent works at a time\./);
   assert.match(text, /Locked decisions: Postgres stays\./);
   assert.match(text, /Standing constraints: free tools only\./);
   assert.match(text, /Agents: Codex alone; it leads and may use its own subagents as workers\./);
@@ -80,7 +80,7 @@ test("G9: the project's levels are settings of it (grants, buttons, refused): to
   // A lead the kit holds nothing for is promised nothing.
   const other = renderSettings({ agents: { lead: 'Gemini CLI', workers: ['Codex'] } });
   assert.doesNotMatch(other, /choices\.mjs/);
-  assert.match(other, /- Outward acts: each on his word; no guard of the kit's holds Gemini CLI, and every other agent leaves them to it or to him\./);
+  assert.match(other, /- Outward acts: each on his word; no guard of the kit's holds Gemini CLI, and every other agent leaves them to it or to him, but a worker's commit and push of its own branch\./);
   // As text, the same: a shell passes it whole, a command's words with it.
   assert.deepEqual(resolveSettings({ branches, grants: 'push, promote:staging' }).grants, ['push', 'promote:staging']);
   assert.deepEqual(resolveSettings({ buttons: 'cmd:vercel --prod,tags' }).buttons, ['cmd:vercel --prod', 'tags']);

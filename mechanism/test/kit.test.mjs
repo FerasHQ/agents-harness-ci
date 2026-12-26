@@ -36,7 +36,7 @@ export const PROJECT_TYPES = {
   'landing site': { packs: ['astro', 'landing', 'web-ui', 'web-i18n'] },
   'printed documents': { packs: ['html-pdf'] },
   'teaching material with scripts': { software: true, code: ['scripts/**'], nonCode: [{ id: 'teaching', roots: ['lessons/'] }] },
-  'work on the machine': { software: false, nonCode: [{ id: 'machine-ops' }] },
+  'work on the machine': { settings: { replies: { language: 'message', arabic: true }, act: 'repository-and-machine' }, software: false, nonCode: [{ id: 'machine-ops' }] },
 };
 
 const inputsFor = (type) => ({

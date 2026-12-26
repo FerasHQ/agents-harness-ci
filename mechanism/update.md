@@ -4,8 +4,10 @@
 > prepared: bring it to the kit's latest pushed version. Agreed with the developer on
 > 2026-11-12 (M4b).
 
-`<kit>` is the path the entry skill names. Every command but `skills`, which takes no folder, runs
-from the project's root as `node "<kit>/mechanism/bin/harness.mjs" <command> .`.
+`<kit>` is the path the entry skill names. Every command that works on a project runs from its root as
+`node "<kit>/mechanism/bin/harness.mjs" <command> .`; the machine's (`install`, `uninstall`, `profile`,
+`refresh`, `skills`), `packs` and `coverage` take no folder. In Windows PowerShell 5.1 a JSON value goes in
+single quotes, each double quote inside written `\"`: `answer . settings.ports '{\"web\":5173}'`.
 
 Begin only when he called it by name (`/harness-update` in Claude Code, `$harness-update` in
 Codex). If you came to it of your own accord, stop here, change nothing, and tell him in one line
@@ -14,7 +16,8 @@ still let an agent run it unasked.
 
 The kit says when it has moved: at the start of each session, a project's agents tell him in one
 line when the kit is past the version the project holds, on its channel (the update notice,
-`.harness/notice.mjs`, asking GitHub at most once a day, silent without the network).
+`.harness/notice.mjs`, asking GitHub at most once a day, the machine's kit cache without the network),
+with the handover's state and what stops the kit's hooks.
 
 1. **Refresh** the kit (the entry skill's first step). If it refuses, stop and tell him why. Then
    `node "<kit>/mechanism/bin/harness.mjs" skills`: it writes the machine's entry skills as this
@@ -90,8 +93,8 @@ Commit the merge, then steps 2 to 5: the other side's kit text shows as the proj
 any part of the record that does not match the lock counts as missing, never overwritten.
 
 A project's own pack that the kit now holds (promoted) is named by the plan, with whether the
-kit's copy still equals the local one. Moving onto the kit's copy is his word: drop `"local"` from
-that pack in `.harness/answers.json`, then steps 2 to 5; the local folder can go afterwards.
+kit's copy still equals the local one. Moving onto the kit's copy is his word: set the pack again
+without `"local"` (`answer . packs '<json>'`), then steps 2 to 5; the local folder can go afterwards.
 
 His profile comes from the same place every time: the kit's default, or his own on this machine
 (`harness.mjs profile`) when the answers say `"profile": "own"`; a change to either reaches the
@@ -100,8 +103,8 @@ project at step 4 and shows in the plan first.
 A new setting or pack in the kit changes nothing by itself, but what it gives agents is named by the
 plan where the answers name none: the project keeps its answers in
 `.harness/answers.json`, and the defaults fill what they do not name. To take a new pack or change
-an answer, change the answers with him before step 2 (`answer . <key> <value>`, checked at once,
-or the file itself); the plan checks them all. A pack the project does not hold yet is a stack
+an answer, change the answers with him before step 2 (`answer . <key> <value>`, checked at once;
+he may edit the file himself, an agent only through the command); the plan checks them all. A pack the project does not hold yet is a stack
 decision: it is chosen the way `prepare.md` says in step 4, its record named in the answers as
 `"stack"`, and the plan refuses it otherwise.
 

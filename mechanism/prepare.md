@@ -33,10 +33,11 @@ a refresh run by an older kit leaves as they were (say what it rewrote, in a lin
 
 ## How the agent runs it
 
-`<kit>` is the path the entry skill names. Every command but `skills`, which takes no folder, runs
-from the project's root as `node "<kit>/mechanism/bin/harness.mjs" <command> .`. The commands only
-write files; the
-conversation is the agent's. Ask one topic at a time, each as a choice with a recommendation and
+`<kit>` is the path the entry skill names. Every command that works on a project runs from its root as
+`node "<kit>/mechanism/bin/harness.mjs" <command> .`; the machine's (`install`, `uninstall`, `profile`,
+`refresh`, `skills`), `packs` and `coverage` take no folder. In Windows PowerShell 5.1 a JSON value goes in
+single quotes, each double quote inside written `\"`: `answer . settings.ports '{\"web\":5173}'`. The commands only write files; the conversation is the
+agent's. Ask one topic at a time, each as a choice with a recommendation and
 its cost. A stopped run resumes: read what the folder already holds (`.harness/answers.json`,
 `.harness/lock.json`, `.context/`, `AGENTS.md`) and carry on from the first step not done; a
 project whose stack record is written and approved carries on in `prepare-after-stack.md`.
@@ -86,6 +87,15 @@ with it, and only the kit writes them.
    }
    ```
 
+   The answers' other keys, each where a project needs it: `"software"` (true where code is written;
+   the packs say so on their own), `"code"` (the paths the engineering rules cover, where they are not
+   the packs'), `"nonCode"` (a project with no code: `[{ "id": "teaching" }]` or `"machine-ops"`, with
+   `"roots"`), `"envTemplate"` (the env template's path, `.env.example` unless named), `"waive"`,
+   `"stack"` and `"own"` (below and in `prepare-after-stack.md`). In the settings, `"branches": null`
+   is a project with no git lines, `"act": "repository-and-machine"` one whose agents work on his
+   machine too, and `"approval": { "mode": "gated", "word": "<his word>" }` one that waits for his
+   approval word before any file is written.
+
    The project's levels (`grants`, `buttons`, `refused`; `settings.md` says what each act is and
    its default): read what each line deploys (its CI, its host) and what stands behind it (users, a
    hosted database). Recurring work passes on his word, and what reaches production takes his
@@ -128,7 +138,7 @@ with it, and only the kit writes them.
      sources and what practitioners recommend today, each with its strengths, its costs and
      the sources read. Recommend one, with its reasons.
    - **What the kit holds is no criterion,** for an option or against it. Until the choice is
-     recorded and approved, do not list the kit's packs (no `packs .`), open its `rules/stacks/`,
+     recorded and approved, do not list the kit's packs (no `packs`), open its `rules/stacks/`,
      or read `prepare-after-stack.md`. A stack the kit has no pack for gets its own pack after the
      choice, as part of the work; that work never weighs against it.
 

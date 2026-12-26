@@ -43,7 +43,8 @@
   language at once; logical start and end, except physical surfaces the pack names;
   mixed-direction text isolated.
 - **Security and performance by default:** validate at boundaries, enforce access on the
-  server, keep secrets server-side; flag a regression at once.
+  server and the route (never by hiding a button), keep secrets server-side; flag a regression
+  at once.
 - **Zero warnings, no escape hatches;** the only exceptions are named in the lint config, with
   their reasons.
 - **Framework conventions from the installed version:** before creating or changing a file
@@ -60,11 +61,9 @@
   its named real-path check; what cannot be verified is blocked, not done.
 - **Check every screen** at phone, tablet and desktop sizes, with touch and pointer, in both
   text directions.
-- **Accessible to everyone:** WCAG 2.1 AA; keyboard and visible focus; focus kept in dialogs;
+- **Accessible to everyone:** WCAG 2.2 AA; keyboard and visible focus; focus kept in dialogs;
   a skip link; reduced motion; contrast 4.5:1 for text and 3:1 for UI; never colour alone; an
   accessibility lint.
-- **Show only what works;** enforce access on the route and the server, not by hiding a
-  button.
 - **Never leave the user guessing:** acknowledge every action at once, on what was clicked;
   every state explains itself; no misleading placeholder.
 - **Show a visual choice before settling it:** the real thing in place, or a trial render; his

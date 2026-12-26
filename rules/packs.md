@@ -42,9 +42,9 @@ decides.
 - Enforcement: lint configuration, custom rules, hooks.
 - What it adds to a project: how the stack's tools are used once the project chose them (which
   skills, plugins and MCP servers to install is searched for each project, never listed in a
-  pack: `rules/core.md`); its own skills (for
-  example one that scaffolds a feature by the pack's rules), built and proven in the mechanism
-  phase; `.gitignore` templates; how the dev server's port is set.
+  pack: `rules/core.md`); how the dev server's port is set. A pack holds rule files (`.md`) and
+  its setup (`setup.json`) only: the kit refuses any other file in it, so a skill or a template it
+  needs is the project's own, or the kit's mechanism.
 - Known traps, each with its cause and its rule.
 
 ## How a pack is made

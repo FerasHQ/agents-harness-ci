@@ -24,8 +24,8 @@
    - `launch.json` with the right port.
    - Testing: scripted sign-in, and one test account per role.
    - The CI gates.
-7. **Parallel work:** `.worktreeinclude`; `worktree.baseRef: "head"`; `.claude/worktrees/`
-   excluded from git, lint and formatting.
+7. **Parallel work:** `.worktreeinclude`; `.claude/worktrees/` excluded from git, lint and
+   formatting.
 8. **GitHub:** his account unless he names an organisation; check that `gh` is signed in; the
    branch policy from the settings; the first commit and push on his word ("solid ground").
 9. **Readiness:** a second agent does a small real task, whole (judged by the machine checks,
@@ -33,16 +33,19 @@
 
 ## How the agent runs it
 
-As in `prepare.md`: every command runs from the project's root as
-`node "<kit>/mechanism/bin/harness.mjs" <command> .`, every topic is asked one at a time, as
+As in `prepare.md`: Every command that works on a project runs from its root as
+`node "<kit>/mechanism/bin/harness.mjs" <command> .`; the machine's (`install`, `uninstall`, `profile`,
+`refresh`, `skills`), `packs` and `coverage` take no folder. In Windows PowerShell 5.1 a JSON value goes in
+single quotes, each double quote inside written `\"`: `answer . settings.ports '{\"web\":5173}'`. Every topic is asked one at a time, as
 a choice with a recommendation and its cost, and the kit writes through `plan .` and then
 `apply . <plan-id>` on his word, the project committed after each apply.
 
-5. The packs: `packs .` lists them. Propose the packs for the chosen stack and the folder each
-   applies to (`roots`; the repository root unless it is a monorepo). For each pack read
-   `<kit>/rules/stacks/<id>/decision-guides.md` and ask each guide. Add `"packs"`,
-   `"software": true` and `"stack": ".context/rounds/stack-decision.md"` to the answers
-   (`.harness/answers.json`); plan, apply on his word, and `check .`. Then write the choices into
+5. The packs: `packs` lists them. Propose the packs for the chosen stack and the folder each
+   applies to (`roots`; the repository root unless it is a monorepo). For each pack with
+   `<kit>/rules/stacks/<id>/decision-guides.md`, read it and ask each guide. Set them in the answers
+   with the command, each checked at once, the stack's record first (a new pack needs it):
+   `answer . stack .context/rounds/stack-decision.md`, `answer . software true`, then
+   `answer . packs '[{\"id\":\"<id>\"}]'`; plan, apply on his word, and `check .`. Then write the choices into
    `AGENTS.md` under `## Decisions`, above the kit's block, and make the local commit. A part of
    the stack no kit pack covers gets its own pack, made with him the way `<kit>/rules/packs.md`
    says, in `docs/agents/packs/<id>/` and in the kit's pack shape; the answers name it
@@ -51,7 +54,7 @@ a choice with a recommendation and its cost, and the kit writes through `plan .`
 6. The environment: ask the ports first, one per app that runs a dev server, recommended from a
    port measured free on the machine (for example with
    `node -e "require('net').createServer().listen(5173,()=>process.exit(0)).on('error',()=>process.exit(1))"`),
-   into the settings' `ports` (`answer . settings.ports <json>`, for example `{"web":5173}`), then
+   into the settings' `ports` (`answer . settings.ports '{\"web\":5173}'`), then
    plan, apply on his word, and the local commit. `setup .` shows the packs' setup after that apply,
    as a diff with an id, writing nothing; on his word, `setup . <setup-id>` writes exactly that. It writes the starter files that load the kit's enforcers (`eslint.config.mjs`,
    `prettier.config.mjs`, `lint-staged.config.mjs`), the scripts (`check`, `lint`, `format`,
@@ -61,8 +64,10 @@ a choice with a recommendation and its cost, and the kit writes through `plan .`
    committed file changes by it), the dev servers in `.claude/launch.json` on the ports the settings
    fix, and it wires the clone's git hooks. It never writes over the project's own files, nor a
    starter beside a config the tool already reads, whatever its name or form, nor a tool's version beside
-   the one the project's root declares: what it keeps, and what he must decide, it names. Then install the dependencies (`pnpm install`), run
-   the formatter once (`pnpm run format`), and `pnpm run check`. A wire the project drops on
+   the one the project's root declares: what it keeps, and what he must decide, it names. Where it wrote the
+   scripts, install the dependencies (`pnpm install`), run the formatter once (`pnpm run format`), and
+   `pnpm run check`; a project it wrote none for (its packs have no setup yet, or it has none) runs `check .`,
+   and its app, where the stack has one, is created with the stack's own tool on his word. A wire the project drops on
    purpose for a measured necessity is waived in the answers for a time, on his word:
    `"waive": { "<check>": { "why": "<why>", "until": "YYYY-MM-DD" } }` (the previews alone take a reason
    with no end), never left failing; waived before the setup runs, it writes nothing for it. The

@@ -33,8 +33,10 @@ Adoption is done when the project passes the kit's checks with no waiver he has 
 
 ## How the agent runs it
 
-As in `prepare.md`: every command runs from the project's root as
-`node "<kit>/mechanism/bin/harness.mjs" <command> .`, and every topic is asked one at a time, as
+As in `prepare.md`: Every command that works on a project runs from its root as
+`node "<kit>/mechanism/bin/harness.mjs" <command> .`; the machine's (`install`, `uninstall`, `profile`,
+`refresh`, `skills`), `packs` and `coverage` take no folder. In Windows PowerShell 5.1 a JSON value goes in
+single quotes, each double quote inside written `\"`: `answer . settings.ports '{\"web\":5173}'`. Every topic is asked one at a time, as
 a choice with a recommendation and its cost.
 
 1. Audit, changing nothing: `audit .` prints the report; keep it as
@@ -43,9 +45,10 @@ a choice with a recommendation and its cost.
    folders and whether git ignores them, the private memories it counted, the stack and the
    packs it suggests, and the room left once the kit's block is in.
    Then the review, changing nothing: the project's code against every rule of its packs that no
-   tool holds yet. Before the kit is in, build the checklist from the answers (the kit writes it
-   as `.harness/review.md`; `node "<kit>/mechanism/bin/harness.mjs" review . --answers <file>`
-   prints it without writing), and follow the `harness-review` procedure
+   tool holds yet. Before the kit is in, build the checklist from the packs the audit suggests:
+   write them as the answers' start, `.context/rounds/adopt-answers.json` (`{ "packs": [{ "id": "<id>" }] }`,
+   completed at step 3); `review . --answers .context/rounds/adopt-answers.json` prints the checklist
+   without writing (the kit writes it as `.harness/review.md` once it is in), and follow the `harness-review` procedure
    (`<kit>/.claude/skills/harness-review/SKILL.md`).
 2. The plan, with him, in `.context/rounds/adopt-plan.md`, item by item: every deviation the
    review found, with its fix at the root; what moves into the
@@ -60,8 +63,8 @@ a choice with a recommendation and its cost.
    and recorded in `docs/agents/tools.md`, pinned, replaced, or removed; and a search for what the
    project needs and does not have yet.
 3. The settings and the packs: as step 2 of `prepare.md` and step 5 of `prepare-after-stack.md`,
-   with the audit as the stack's record (`"stack": ".context/rounds/audit-<date>.md"`), written
-   to `.context/rounds/adopt-answers.json`.
+   with the audit as the stack's record (`"stack": ".context/rounds/audit-<date>.md"`), completing
+   `.context/rounds/adopt-answers.json`.
 4. Apply, on his word only: carry out the adoption plan, and commit it (a local commit, on his
    word). Then the kit's plan, `plan . --answers .context/rounds/adopt-answers.json`, writing
    nothing: it adds the kit's block at the end of the existing `AGENTS.md`, refuses a rule book

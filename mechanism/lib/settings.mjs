@@ -137,24 +137,24 @@ export function renderSettings(input) {
   lines.push(
     s.approval.mode === 'round'
       ? 'Approval: a go covers the round, and the outward acts it names.'
-      : `Approval: gated; before any file is written, describe the end state in the conversation and wait for his word "${s.approval.word}"; a go covers the outward acts it names.`,
+      : `Approval: gated; before any file of the work is written (the private records, the handover and the project's logs excepted), describe the end state in the conversation and wait for his word "${s.approval.word}"; a go covers the outward acts it names.`,
   );
 
   lines.push(
     `Owner of the outcome: ${OWNERS[s.owner]}` +
       (s.owner === 'developer'
         ? '.'
-        : '; what changes what they get, pay, promise or risk is theirs to decide. Names and details live in the private context, never here.'),
+        : '; what changes what they get, pay, promise or risk is theirs to decide: he brings it to them, and agents act on his word. Names and details live in the private context, never here.'),
   );
 
   lines.push(
     s.act === 'repository'
       ? 'Agents act in this repository only; never on remote servers unless a round grants it.'
-      : 'Agents act in this repository and on his machine; never on remote servers unless a round grants it.',
+      : 'Agents act in this repository and on his machine: a change he asked to keep stays, recorded, and the rest is left as it was found; never on remote servers unless a round grants it.',
   );
 
   if (s.branches === null) {
-    lines.push('Branches: none; this project does not use git.');
+    lines.push('Branches: none; this project does not use git: the rules on commits, branches, pushes, worktrees and the commit gate do not apply, the handover is read against the files, and one agent works at a time.');
   } else {
     const chain = [s.branches.working, ...s.branches.release].join(' → ');
     lines.push(
@@ -165,13 +165,13 @@ export function renderSettings(input) {
   // Who sets the levels and which command says them; none is copied here, where it would go stale at his next word (P6).
   lines.push(
     agentId(s.agents.lead)
-      ? 'Outward acts: what passes on his word, takes his button or is refused is told as each session starts; `node .harness/choices.mjs` says and changes it.'
-      : `Outward acts: each on his word; no guard of the kit's holds ${s.agents.lead}, and every other agent leaves them to it or to him.`,
+      ? `Outward acts: what passes on his word, takes his button${agentId(s.agents.lead) === 'codex' ? ' (where no button shows, the number he types in the chat)' : ''} or is refused is told as each session starts; \`node .harness/choices.mjs\` says and changes it.`
+      : `Outward acts: each on his word; no guard of the kit's holds ${s.agents.lead}, and every other agent leaves them to it or to him, but a worker's commit and push of its own branch.`,
   );
 
   lines.push(`Locked decisions: ${list(s.lockedDecisions)}.`);
   lines.push(`Project roles: ${list(s.roles)}.`);
-  lines.push(`Standing constraints: ${list(s.constraints)}. A constraint he states once holds until he lifts it, and is recorded here.`);
+  lines.push(`Standing constraints: ${list(s.constraints)}. A constraint he states once holds until he lifts it, kept in the project's part of this file.`);
 
   lines.push(
     s.agents.workers.length

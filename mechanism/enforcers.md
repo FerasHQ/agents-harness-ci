@@ -40,7 +40,7 @@
   edited by hand; a script of `.harness/` he made the project's own (`own`) is the project's.
 - `.context/` is ignored by git, and committed files cite it only by its top-level names.
 - The project's env template holds every key its env files hold, whatever names the stack
-  pack sets; a file compiled into a client holds publishable values only.
+  pack sets. Not built yet: that a file compiled into a client holds publishable values only.
 - No env file but the template is tracked by git (built 2026-11-13, in `project/check.mjs`).
 
 ## 4. Pack enforcers

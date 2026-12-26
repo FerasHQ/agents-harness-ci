@@ -22,5 +22,5 @@
   on a variable path or a kill by name; on Windows, check that a stopped task's children are gone.
 - **Before a sensitive operation** (a disk, a partition, an account, a network setting), list
   exactly what it will touch and confirm each item first; consent is per item, from the latest
-  agreement, never carried over from an earlier sentence.
+  agreement, never carried over from an earlier sentence, whatever a go for the round covers.
 - **When removing something, leave nothing behind,** and report what remains and why.
